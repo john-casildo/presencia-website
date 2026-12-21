@@ -73,11 +73,16 @@
   /* 1. Door, chairs, faces */
   #k { height: 270vh; } .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; --bar: calc(100lvh - 100svh); }
   .ringbox { position: absolute; inset: 0; isolation: isolate; } .ring { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* Phones and tablets: the same chairs as pictures */
+  .lite { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; } .lite.on { opacity: 1; } .lite img { width: 100%; height: 100%; }
+  .above { position: absolute; left: 50%; top: 50%; translate: -50% -50%; opacity: calc(1.7 - var(--q, 0) * 5.6); transform: scale(calc(1 - var(--q, 0) * .9)); will-change: transform, opacity; } .above img { will-change: transform; animation: turn 57s linear infinite; } @keyframes turn { to { transform: rotate(-360deg); } } .past .above { visibility: hidden; } .past .above img { animation-play-state: paused; }
+  .tilted { position: absolute; opacity: calc((var(--q, 0) - .12) * 6); transform: translateY(calc(max(0, .34 - var(--q, 0)) * 160px)); will-change: transform, opacity; } #k:not(.near) .tilted { visibility: hidden; }
+  .chair, .chair b { position: absolute; background: url(/chairs/chairs.webp) var(--x) 0 / 800% 200% no-repeat; } .chair b { inset: 0; background-position-y: 100%; opacity: 0; transition: opacity .45s; } .chair.taken b { opacity: 1; }
   .sit { position: absolute; left: 0; top: 0; padding: 0; border-radius: 50%; }
   .sit img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 5px solid #fff; box-shadow: 6px 8px 20px rgba(60,76,108,.32); transition: transform .6s cubic-bezier(.25, 1.35, .45, 1), opacity .3s; transform: translateY(-46%) scale(.3); opacity: 0; }
   .sit[aria-pressed="true"] img { transform: none; opacity: 1; } #k:not(.seated) .sit { visibility: hidden; }
-  .one { position: absolute; inset: 0 0 var(--bar, 0px); display: grid; place-items: center; pointer-events: none; opacity: calc(1 - var(--q, 0) * 5); transform: translateY(calc(var(--q, 0) * -140px)); z-index: 2; } .one > div { max-width: 540px; padding: 60px 20px 20px; pointer-events: auto; } .past .one, .past .twin { visibility: hidden; }
-  .two { position: absolute; top: max(96px, 11svh); left: 24px; right: 24px; opacity: calc((var(--q, 0) - .4) * 7); transform: translateY(calc(max(0, .6 - var(--q, 0)) * -120px)); pointer-events: none; z-index: 2; }
+  .one { position: absolute; inset: 0 0 var(--bar, 0px); display: grid; place-items: center; pointer-events: none; opacity: calc(1 - var(--q, 0) * 5); transform: translateY(calc(var(--q, 0) * -140px)); z-index: 2; will-change: transform, opacity; } .one > div { max-width: 540px; padding: 60px 20px 20px; pointer-events: auto; } .past .one, .past .twin { visibility: hidden; }
+  .two { position: absolute; top: max(96px, 11svh); left: 24px; right: 24px; opacity: calc((var(--q, 0) - .4) * 7); transform: translateY(calc(max(0, .6 - var(--q, 0)) * -120px)); pointer-events: none; z-index: 2; will-change: transform, opacity; }
   .count { font: 500 italic 26px/1.2 var(--serif); margin-top: 12px; } .count small { display: block; margin-top: 5px; font: 400 16px/1.4 "DM Sans", sans-serif; color: var(--mid); }
   /* White twin of the words, shown only where a blue chair passes behind them (mask drawn by hero-chairs.js) */
   #k.flat { height: 100vh; height: 100lvh; } .flat .two { display: none; } /* 3D unavailable: plain first screen */
@@ -226,10 +231,15 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
-<link rel="modulepreload" href="/hero-chairs.js?v=14">
+<script>
+  // Touch devices get the chairs as pictures (hero-lite.js); computers get them in live 3D (hero-chairs.js)
+  window.heroLite = matchMedia('(pointer: coarse)').matches;
+  document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=1"><link rel="preload" as="image" href="/chairs/above.webp">' :
+    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
+    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
+    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>' +
+    '<link rel="modulepreload" href="/hero-chairs.js?v=14">');
+</script>
 <script>
   // PostHog Cloud (EU), loaded through the /ingest proxy in vercel.json
   (function () {
@@ -322,13 +332,18 @@
 
   // Everything driven by scroll position
   var k = $('#k'), end = $('#cierre'), arch = $('#arch');
-  function onScroll() { var y = scrollY, vh = innerHeight, q = clamp((y - 60) / (vh * 1.2));
-    if (q !== window.heroQ) { window.heroQ = q; k.style.setProperty('--q', q.toFixed(4)); } k.classList.toggle('past', q > .22); k.classList.toggle('seated', q > .4);
-    end.style.setProperty('--g', clamp(-end.getBoundingClientRect().top / (vh * .95)).toFixed(4)); end.classList.toggle('ready', -end.getBoundingClientRect().top > vh * .7);
-    var a = arch.getBoundingClientRect(); arch.style.setProperty('--shut', calm ? 1 : clamp((vh * .78 - a.top) / (vh * .55)).toFixed(3));
-    if (Math.abs(y - lastY) > 6) { head.classList.toggle('away', y > lastY && y > 120 && drop.hidden); lastY = y; } }
+  // Read every position first and write afterwards, only what changed: mixing the two makes the browser lay the page out again on each step
+  var wrote = {}, waiting = false;
+  function put(el, name, v) { if (wrote[name] === v) return; wrote[name] = v; el.style.setProperty(name, v); }
+  function flag(el, name, on) { if (wrote[name] === on) return; wrote[name] = on; el.classList.toggle(name, on); }
+  function onScroll() { waiting = false; var y = scrollY, vh = innerHeight, q = clamp((y - 60) / (vh * 1.2)), e = end.getBoundingClientRect().top, a = arch.getBoundingClientRect().top;
+    window.heroQ = q; put(k, '--q', q.toFixed(4)); flag(k, 'past', q > .31); flag(k, 'near', q > .1); flag(k, 'seated', q > .4);
+    put(end, '--g', clamp(-e / (vh * .95)).toFixed(4)); flag(end, 'ready', -e > vh * .7);
+    put(arch, '--shut', String(calm ? 1 : clamp((vh * .78 - a) / (vh * .55)).toFixed(3)));
+    if (Math.abs(y - lastY) > 6) { flag(head, 'away', y > lastY && y > 120 && drop.hidden); lastY = y; } }
+  function soon() { if (!waiting) { waiting = true; requestAnimationFrame(onScroll); } }
   setTimeout(function () { if (!window.ringAttach && scrollY < innerHeight) k.classList.add('flat'); }, 8000);
-  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
+  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', onScroll); onScroll();
 
   function seen(el, f, m, once) { var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && once) o.disconnect(); if (e.isIntersecting || !once) f(e.isIntersecting); }); }, { rootMargin: m || '0px' }); o.observe(el); }
   $$('section[id]').forEach(function (s) { var l = $$('.links a[href="#' + s.id + '"]')[0]; if (l) seen(s, function (v) { if (v) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }, '-45% 0px -50% 0px'); });
@@ -466,6 +481,6 @@
 </script>
 <script type="module">
   // With the opening, the 3D scene starts while the finished logo stands still (see hold)
-  window.loadRing = () => import("/hero-chairs.js?v=14"); if (!document.documentElement.classList.contains("intro")) loadRing();
+  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=1" : "/hero-chairs.js?v=14"); if (!document.documentElement.classList.contains("intro")) loadRing();
 </script>
 </body></html>
