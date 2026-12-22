@@ -166,24 +166,42 @@
   };
 
   // A soft fingertip shows what can be tapped, until the visitor takes over.
+  // Only one demo plays at a time on the whole page: it starts once the scroll has settled, on the phone nearest the
+  // middle, and stops at once (pending taps included) when its screen changes or leaves.
+  var demos = [], active = null, settle;
+  function pick() { clearTimeout(settle); settle = setTimeout(choose, 450); }
+  function ready(d) { return d.visible && !d.over && !d.pane.inert; }
+  function choose() {
+    if (document.hidden || (active && ready(active))) return; if (active) active.stop();
+    var best = null, near = Infinity; demos.forEach(function (d) { if (!ready(d)) return; var b = d.phone.getBoundingClientRect(), far = Math.abs(b.top + b.height / 2 - innerHeight / 2); if (far < near) { near = far; best = d; } });
+    if (best) best.start();
+  }
+  function check() { if (active && !ready(active)) active.stop(); if (!active) pick(); }
+  addEventListener('scroll', function () { if (!active) pick(); }, { passive: true });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && active) active.stop(); check(); });
+
   function demo(phone, screen, pane, plan) {
     if (calm || !('IntersectionObserver' in window)) return;
-    var tip = document.createElement('i'), step = 0, rounds = 0, timer, visible = false, mine = false; tip.className = 'tip'; tip.setAttribute('aria-hidden', 'true'); screen.append(tip);
-    function quit(e) { if (mine || (e && e.type === 'focusin' && !e.target.matches(':focus-visible'))) return; rounds = 9; clearTimeout(timer); tip.classList.remove('show'); setTimeout(function () { tip.remove(); }, 400); io.disconnect(); ['pointerdown', 'keydown', 'focusin'].forEach(function (n) { phone.removeEventListener(n, quit); }); }
+    var tip = document.createElement('i'), step = 0, rounds = 0, timers = [], mine = false, pressed = null; tip.className = 'tip'; tip.setAttribute('aria-hidden', 'true'); screen.append(tip);
+    var me = { phone: phone, pane: pane, visible: false, over: false,
+      start: function () { active = me; later(next, 650); },
+      stop: function () { timers.forEach(clearTimeout); timers = []; tip.classList.remove('show', 'hit'); if (pressed) pressed.classList.remove('press'); pressed = null; if (active === me) active = null; } };
+    function later(fn, ms) { timers = [setTimeout(fn, ms)]; }
+    function quit(e) { if (mine || (e && e.type === 'focusin' && !e.target.matches(':focus-visible'))) return; me.over = true; me.stop(); setTimeout(function () { tip.remove(); }, 400); io.disconnect(); ['pointerdown', 'keydown', 'focusin'].forEach(function (n) { phone.removeEventListener(n, quit); }); pick(); }
     function next() {
-      clearTimeout(timer); if (!visible || rounds > 1 || document.hidden) { tip.classList.remove('show'); if (visible && rounds < 2) timer = setTimeout(next, 1500); return; }
-      if (pane.inert) { tip.classList.remove('show'); timer = setTimeout(next, 700); return; }
+      if (rounds > 1) { me.over = true; me.stop(); pick(); return; }
       var act = plan[step]; step++; if (step >= plan.length) { step = 0; rounds++; }
       var wait = step === 0 ? 3600 : 1500;
-      if (act === null) { tip.classList.remove('show'); timer = setTimeout(next, 1300); return; }
-      if (act.type !== undefined) { var inp = pane.querySelector('input'); inp.value = act.type; mine = true; inp.dispatchEvent(new Event('input', { bubbles: true })); mine = false; timer = setTimeout(next, wait); return; }
-      var el = pane.querySelector(act); if (!el || el.closest('[inert]')) { timer = setTimeout(next, 500); return; }
+      if (act === null) { tip.classList.remove('show'); later(next, 1300); return; }
+      if (act.type !== undefined) { var inp = pane.querySelector('input'); inp.value = act.type; mine = true; inp.dispatchEvent(new Event('input', { bubbles: true })); mine = false; later(next, wait); return; }
+      var el = pane.querySelector(act); if (!el || el.closest('[inert]')) { later(next, 500); return; }
       var target = el.querySelector('.box') || el, x = 0, y = 0, n = target; while (n && n !== pane) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
       var s = screen.clientWidth / 360; tip.style.translate = (x + target.offsetWidth / 2) * s + 'px ' + (y + target.offsetHeight / 2) * s + 'px'; /* translate, not transform: the tap's `scale` would shrink a transform's distance too */ tip.classList.add('show');
-      timer = setTimeout(function () { if (!visible) return; tip.classList.remove('hit'); void tip.offsetWidth; tip.classList.add('hit'); el.classList.add('press'); setTimeout(function () { el.classList.remove('press'); if (rounds < 9) { mine = true; el.click(); mine = false; } }, 170); timer = setTimeout(next, wait); }, 720);
+      later(function () { tip.classList.remove('hit'); void tip.offsetWidth; tip.classList.add('hit'); pressed = el; el.classList.add('press');
+        later(function () { el.classList.remove('press'); pressed = null; mine = true; el.click(); mine = false; later(next, wait - 170); }, 170); }, 720);
     }
-    var io = new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; clearTimeout(timer); if (visible) timer = setTimeout(next, 1100); else tip.classList.remove('show'); }, { threshold: .55 });
-    ['pointerdown', 'keydown', 'focusin'].forEach(function (n) { phone.addEventListener(n, quit); }); io.observe(phone);
+    var io = new IntersectionObserver(function (es) { me.visible = es[es.length - 1].isIntersecting; check(); }, { threshold: .55 });
+    ['pointerdown', 'keydown', 'focusin'].forEach(function (n) { phone.addEventListener(n, quit); }); io.observe(phone); demos.push(me);
     return function () { return mine; };
   }
 
@@ -214,6 +232,7 @@
       panes.forEach(function (p, j) { p.ui.classList.toggle('now', j === n); p.ui.classList.toggle('past', j < n); p.ui.inert = j !== n; });
       if (!calm && screen.dataset.n !== undefined && +screen.dataset.n !== n) phone.animate([{ rotate: 'y 0deg' }, { rotate: 'y ' + (n > +screen.dataset.n ? -16 : 16) + 'deg', offset: .35 }, { rotate: 'y 0deg' }], { duration: 850, easing: 'cubic-bezier(.3,.7,.2,1)' });
       screen.dataset.n = n;
+      check();
     };
   });
   changed();
