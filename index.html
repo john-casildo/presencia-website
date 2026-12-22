@@ -230,6 +230,10 @@
   }
   /* Touch devices: scenes are switched by a class and move only transform and opacity, so nothing is repainted while scrolling */
   .arch .leaf { will-change: transform; }
+  .touch #k:not(.flat) { height: 165vh; height: 165lvh; } .touch #cierre { height: 150vh; height: 150lvh; } /* short: scenes play by themselves, so a swipe is enough to move on */
+  .down { display: none; } .touch .one > div { padding-bottom: 84px; } @media (max-height: 600px) { .touch .one > div { padding-top: 80px; } }
+  .touch .down { position: absolute; left: 50%; bottom: 18px; width: 56px; height: 56px; margin-left: -28px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--blue); background: linear-gradient(145deg, #fff, var(--deep)); box-shadow: 5px 6px 14px rgba(120,134,160,.42), -4px -4px 12px #fff, inset 1px 1px 2px #fff; pointer-events: auto; animation: rise .9s 1.5s var(--ease) both; }
+  .touch .down:active { box-shadow: var(--in-sm); } .down svg { width: 26px; height: 26px; animation: nudge 1.9s ease-in-out infinite; } @keyframes nudge { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } } .past .down svg { animation-play-state: paused; }
   .touch .one { transition: opacity .4s, transform .6s var(--ease), visibility 0s; } .touch .past .one { opacity: 0; transform: translateY(-44px); transition: opacity .4s, transform .6s var(--ease), visibility 0s .6s; }
   .touch .above { opacity: 1; transform: none; transition: opacity .6s, transform .9s var(--ease), visibility 0s; } .touch .past .above { opacity: 0; transform: scale(.7); transition: opacity .6s, transform .9s var(--ease), visibility 0s .9s; } .touch .past .above img { animation-play-state: running; } .touch .seated .above img { animation-play-state: paused; }
   .touch .tilted { opacity: 1; transform: none; transition: opacity .6s .1s, transform .9s .1s var(--ease), visibility 0s; } .touch #k:not(.near) .tilted { opacity: 0; transform: translateY(60px) scale(.94); transition: opacity .3s, transform .6s, visibility 0s .6s; }
@@ -244,7 +248,7 @@
 <script>
   // Touch devices get the chairs as pictures (hero-lite.js); computers get them in live 3D (hero-chairs.js)
   window.heroLite = matchMedia('(pointer: coarse)').matches; if (heroLite) document.documentElement.classList.add('touch');
-  document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=1"><link rel="preload" as="image" href="/chairs/above.webp">' :
+  document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=2"><link rel="preload" as="image" href="/chairs/above.webp">' :
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>' +
@@ -281,7 +285,7 @@
 </div></header>
 <main id="contenido">
 <section class="hero on" id="k"><div class="stage"><div class="ringbox"><button class="sit" type="button" aria-pressed="false" aria-label="Mujer sonriente, presente"><img src="/photos/persona-1.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre mayor con bigote, presente"><img src="/photos/persona-2.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Mujer mayor sonriente, presente"><img src="/photos/persona-3.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Joven riendo, presente"><img src="/photos/persona-4.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Joven de camiseta azul, presente"><img src="/photos/persona-5.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre con barba, presente"><img src="/photos/persona-6.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Mujer de cabello gris, presente"><img src="/photos/persona-7.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre con anteojos, presente"><img src="/photos/persona-8.webp" alt="" width="260" height="260"></button></div>
-  <div class="one center"><div><h1>Un lugar para <em>cada uno.</em></h1><p class="lead">Presencia es la app para tomar la asistencia de tu grupo pequeño y enviar el informe a tu pastor.</p><div class="ctas" id="descargar"><a class="btn primary" href="https://presencia-app-eta.vercel.app/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.960-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Para iPhone</small>Presencia Web</span></a><a class="btn" href="https://play.google.com/store/apps/details?id=presencia.ifl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg><span><small>Disponible en</small>Google Play</span></a></div></div></div>
+  <div class="one center"><div><h1>Un lugar para <em>cada uno.</em></h1><p class="lead">Presencia es la app para tomar la asistencia de tu grupo pequeño y enviar el informe a tu pastor.</p><div class="ctas" id="descargar"><a class="btn primary" href="https://presencia-app-eta.vercel.app/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.960-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Para iPhone</small>Presencia Web</span></a><a class="btn" href="https://play.google.com/store/apps/details?id=presencia.ifl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg><span><small>Disponible en</small>Google Play</span></a></div></div><button class="down" type="button" aria-label="Ver más abajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="two center"><h2>No son números. <em>Son personas.</em></h2><p class="count ringcount" aria-live="polite"></p></div>
   <p class="sample">Fotos de ejemplo</p></div></section>
 
@@ -349,7 +353,7 @@
   function onScroll() { waiting = false; var y = scrollY, vh = innerHeight, q = clamp((y - 60) / (vh * 1.2)), e = end.getBoundingClientRect().top, a = arch.getBoundingClientRect().top;
     window.heroQ = q;
     if (window.heroLite) { // touch: scrolling only starts each scene, then it plays by itself on the graphics chip
-      flag(k, 'past', q > .16); flag(k, 'near', q > .16); flag(k, 'seated', q > .22); flag(end, 'ready', -e > vh * .3); flag(arch, 'shut', calm || a < vh * .5);
+      flag(k, 'past', q > .16); flag(k, 'near', q > .16); flag(k, 'seated', q > .22); flag(end, 'ready', -e > vh * .2); flag(arch, 'shut', calm || a < vh * .5);
     } else {
       put(k, '--q', q.toFixed(4)); flag(k, 'past', q > .31); flag(k, 'near', q > .1); flag(k, 'seated', q > .4);
       put(end, '--g', clamp(-e / (vh * .95)).toFixed(4)); flag(end, 'ready', -e > vh * .7);
@@ -384,6 +388,8 @@
 
   // Looping animations rest while they are off screen
   $$('.trip, .visit').forEach(function (el) { seen(el, function (v) { el.classList.toggle('rest', !v); }, '80px'); });
+
+  $('.down').onclick = function () { scrollTo({ top: k.offsetTop + k.offsetHeight - innerHeight, behavior: calm ? 'auto' : 'smooth' }); };
 
   // Steps move the phone
   var steps = $$('.step'), side = $('.side .phone');
@@ -496,6 +502,6 @@
 </script>
 <script type="module">
   // With the opening, the 3D scene starts while the finished logo stands still (see hold)
-  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=1" : "/hero-chairs.js?v=14"); if (!document.documentElement.classList.contains("intro")) loadRing();
+  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=2" : "/hero-chairs.js?v=14"); if (!document.documentElement.classList.contains("intro")) loadRing();
 </script>
 </body></html>

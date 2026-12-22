@@ -25,8 +25,13 @@ function layout() {
 }
 function count() { const n = here.filter(Boolean).length; counter.innerHTML = (n === COUNT ? 'Hoy vinieron todos' : n + ' de ' + COUNT + ' presentes') + '<small>Toca a una persona para probar</small>'; }
 function seat(i, on) { if (here[i] === on) return false; here[i] = on; chairs[i].classList.toggle('taken', on); faces[i].setAttribute('aria-pressed', String(on)); return true; }
-// People arrive one by one as the page scrolls
-function arrive() { if (scrollY < 40) touched = false; if (touched) return; const q = window.heroQ || 0; let changed = false; for (let i = 0; i < COUNT; i++) changed = seat(i, i !== ABSENT && q > .5 + (i * 3) % COUNT * .05) || changed; if (changed) count(); }
+// Once the second scene is on screen people arrive one by one, by themselves; they leave when the visitor goes back up
+let timers = [], coming = false;
+function arrive() {
+  const on = (window.heroQ || 0) > .22; if (scrollY < 40) touched = false; if (on === coming) return; coming = on; timers.forEach(clearTimeout); timers = [];
+  if (touched) return; const show = (i, v) => { if (!touched && seat(i, v)) count(); };
+  for (let i = 0; i < COUNT; i++) if (!on) show(i, false); else if (i !== ABSENT) timers.push(setTimeout(show, calm ? 0 : 550 + (i * 3) % COUNT * 150, i, true));
+}
 
 faces.forEach((f, i) => { f.setAttribute('aria-pressed', 'false'); f.onclick = () => { touched = true; seat(i, !here[i]); count(); }; });
 count(); layout(); arrive(); new ResizeObserver(layout).observe(stage); if (document.fonts) document.fonts.ready.then(layout);
