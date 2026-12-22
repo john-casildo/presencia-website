@@ -191,7 +191,7 @@
   .ui .add { margin-left: auto; height: 44px; padding: 0 16px 0 12px; border-radius: 14px; display: flex; align-items: center; gap: 6px; background: #3f72c6; color: #fff; font-weight: 600; box-shadow: var(--o2); transition: opacity .3s; } .ui .add .i { width: 18px; } .ui [aria-disabled="true"] { cursor: default; } .ui .add[aria-disabled="true"] { opacity: .5; } .ui .find { display: flex; align-items: center; gap: 10px; margin: 6px 16px 2px; height: 48px; padding: 0 16px; border-radius: 15px; color: #667085; box-shadow: inset 3px 3px 7px var(--d), inset -3px -3px 7px var(--l); } .ui .find input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: 400 16px/1 "DM Sans", sans-serif; color: #1e2733; } .ui .find input::placeholder { color: #667085; opacity: 1; } .ui .find:focus-within { box-shadow: inset 3px 3px 7px var(--d), inset -3px -3px 7px var(--l), 0 0 0 2px #4a7fd4; }
   .ui .on { width: 9px; height: 9px; border-radius: 50%; background: #6aab8e; } .ui .stp .on { width: auto; height: auto; border-radius: 0; background: none; } .ui .ppl .i { width: 17px; color: #667085; } .ui .new { animation: fresh .7s var(--ease) both; } @keyframes fresh { from { opacity: 0; transform: translateY(-30px) scale(.94); } } .ui .none { padding: 30px 20px; text-align: center; color: #5a6577; }
   .ui .who { margin: 8px 16px 18px; padding: 24px; text-align: center; } .ui .who > b { display: block; margin: 14px 0 4px; font: 600 28px/1.1 var(--serif); } .ui .who small { display: block; margin-bottom: 8px; } .ui .ini { width: 64px; height: 64px; margin: auto; border-radius: 16px; display: grid; place-items: center; background: #4a7fd4; color: #fff; font: 600 28px/1 var(--serif); } .ui .acs, .ui .hist { margin: 0 16px 18px; padding: 18px; } .ui .acc p { margin: 8px 0 16px; font-size: 14px; min-height: 37px; color: #5a6577; } .ui .inv.yes { color: #2f7d5b; box-shadow: var(--i1); } .ui .hist > div { display: flex; justify-content: space-between; margin-top: 14px; } .ui .hist .let { animation: rise .45s calc(var(--n) * 45ms + .3s) var(--ease) both; }
-  .tip { position: absolute; z-index: 3; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: #1e273338; border: 2px solid #ffffffd9; box-shadow: 0 3px 10px #1e27334d; opacity: 0; pointer-events: none; transition: transform .65s cubic-bezier(.5, 0, .2, 1), opacity .3s; } .tip.show { opacity: 1; } .tip.hit { animation: hit .4s ease-out; } @keyframes hit { 40% { scale: .68; } }
+  .tip { position: absolute; z-index: 3; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: #1e273338; border: 2px solid #ffffffd9; box-shadow: 0 3px 10px #1e27334d; opacity: 0; pointer-events: none; transition: translate .65s cubic-bezier(.5, 0, .2, 1), opacity .3s; } .tip.show { opacity: 1; } .tip.hit { animation: hit .4s ease-out; } @keyframes hit { 40% { scale: .68; } }
 
   @media (min-width: 601px) { .t-his, .t-mie { display: flex; flex-direction: column; justify-content: center; } .t-his h3, .t-mie h3 { font-size: 40px; line-height: 1.05; } .t-his > :not(.phone), .t-mie > :not(.phone) { max-width: calc(100% - 330px); } .t-vis .visit { bottom: auto; top: 50%; transform: translateY(-20%); } }
 
@@ -228,12 +228,22 @@
     .code { left: 26px; right: 26px; gap: 8px; } .code i { font-size: 24px; border-radius: 12px; } .visit { left: 26px; right: 26px; } .tabs { display: flex; } .tabs button { flex: 1 1 auto; padding: 0 10px; font-size: 16px; } .trip li { grid-template-columns: 84px 1fr; gap: 18px; } .trip .disc { width: 84px; height: 84px; } .trip .rail { left: 37px; }
     #toque .head { padding: 0; } #cierre h2 { top: 96px; } .two { top: 88px; }
   }
+  /* Touch devices: scenes are switched by a class and move only transform and opacity, so nothing is repainted while scrolling */
+  .arch .leaf { will-change: transform; }
+  .touch .one { transition: opacity .4s, transform .6s var(--ease), visibility 0s; } .touch .past .one { opacity: 0; transform: translateY(-44px); transition: opacity .4s, transform .6s var(--ease), visibility 0s .6s; }
+  .touch .above { opacity: 1; transform: none; transition: opacity .6s, transform .9s var(--ease), visibility 0s; } .touch .past .above { opacity: 0; transform: scale(.7); transition: opacity .6s, transform .9s var(--ease), visibility 0s .9s; } .touch .past .above img { animation-play-state: running; } .touch .seated .above img { animation-play-state: paused; }
+  .touch .tilted { opacity: 1; transform: none; transition: opacity .6s .1s, transform .9s .1s var(--ease), visibility 0s; } .touch #k:not(.near) .tilted { opacity: 0; transform: translateY(60px) scale(.94); transition: opacity .3s, transform .6s, visibility 0s .6s; }
+  .touch .two, .touch .sample { opacity: 0; transform: translateY(-22px); transition: opacity .5s, transform .8s var(--ease); } .touch .sample { transform: none; } .touch .seated .two, .touch .seated .sample { opacity: 1; transform: none; }
+  .touch .arch .leaf { transition: transform 1.25s cubic-bezier(.45, .05, .2, 1); transform: rotateY(-112deg); } .touch .arch .r { transform: rotateY(112deg); } .touch .arch.shut .leaf { transform: none; }
+  .touch #cierre .view { clip-path: none; overflow: hidden; border-radius: 60px; transform: scale(.68); will-change: transform; transition: transform .95s cubic-bezier(.45, .05, .2, 1), border-radius 0s; } .touch #cierre.ready .view { border-radius: 0; transform: none; transition: transform .95s cubic-bezier(.45, .05, .2, 1), border-radius 0s .95s; }
+  .touch #cierre .view img { transform: none; } .touch .frame { inset: calc(16% - 14px); opacity: 1; transition: opacity .3s; } .touch .ready .frame { opacity: 0; }
+  .touch #cierre h2, .touch #cierre .end { opacity: 0; transform: translateY(30px); transition: opacity .25s, transform .25s; } .touch #cierre.ready h2, .touch #cierre.ready .end { opacity: 1; transform: none; transition: opacity .6s .5s, transform .8s .5s var(--ease); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28"}}</script>
 <script>
   // Touch devices get the chairs as pictures (hero-lite.js); computers get them in live 3D (hero-chairs.js)
-  window.heroLite = matchMedia('(pointer: coarse)').matches;
+  window.heroLite = matchMedia('(pointer: coarse)').matches; if (heroLite) document.documentElement.classList.add('touch');
   document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=1"><link rel="preload" as="image" href="/chairs/above.webp">' :
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
@@ -312,7 +322,7 @@
 </main>
 <footer><div class="wrap"><img src="/logo-wordmark.svg" alt="Presencia" width="969" height="198" loading="lazy">
   <nav aria-label="Pie de página"><a href="/privacidad">Política de privacidad</a><a href="#preguntas">Preguntas frecuentes</a><a href="mailto:presenciano.reply@gmail.com">Soporte</a></nav><p>© 2026 Presencia. Hecho para líderes de grupos pequeños.</p></div></footer>
-<script src="/phones.js?v=4"></script>
+<script src="/phones.js?v=5"></script>
 <script>
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
@@ -337,9 +347,14 @@
   function put(el, name, v) { if (wrote[name] === v) return; wrote[name] = v; el.style.setProperty(name, v); }
   function flag(el, name, on) { if (wrote[name] === on) return; wrote[name] = on; el.classList.toggle(name, on); }
   function onScroll() { waiting = false; var y = scrollY, vh = innerHeight, q = clamp((y - 60) / (vh * 1.2)), e = end.getBoundingClientRect().top, a = arch.getBoundingClientRect().top;
-    window.heroQ = q; put(k, '--q', q.toFixed(4)); flag(k, 'past', q > .31); flag(k, 'near', q > .1); flag(k, 'seated', q > .4);
-    put(end, '--g', clamp(-e / (vh * .95)).toFixed(4)); flag(end, 'ready', -e > vh * .7);
-    put(arch, '--shut', String(calm ? 1 : clamp((vh * .78 - a) / (vh * .55)).toFixed(3)));
+    window.heroQ = q;
+    if (window.heroLite) { // touch: scrolling only starts each scene, then it plays by itself on the graphics chip
+      flag(k, 'past', q > .16); flag(k, 'near', q > .16); flag(k, 'seated', q > .22); flag(end, 'ready', -e > vh * .3); flag(arch, 'shut', calm || a < vh * .5);
+    } else {
+      put(k, '--q', q.toFixed(4)); flag(k, 'past', q > .31); flag(k, 'near', q > .1); flag(k, 'seated', q > .4);
+      put(end, '--g', clamp(-e / (vh * .95)).toFixed(4)); flag(end, 'ready', -e > vh * .7);
+      put(arch, '--shut', String(calm ? 1 : clamp((vh * .78 - a) / (vh * .55)).toFixed(3)));
+    }
     if (Math.abs(y - lastY) > 6) { flag(head, 'away', y > lastY && y > 120 && drop.hidden); lastY = y; } }
   function soon() { if (!waiting) { waiting = true; requestAnimationFrame(onScroll); } }
   setTimeout(function () { if (!window.ringAttach && scrollY < innerHeight) k.classList.add('flat'); }, 8000);

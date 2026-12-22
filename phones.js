@@ -179,7 +179,7 @@
       if (act.type !== undefined) { var inp = pane.querySelector('input'); inp.value = act.type; mine = true; inp.dispatchEvent(new Event('input', { bubbles: true })); mine = false; timer = setTimeout(next, wait); return; }
       var el = pane.querySelector(act); if (!el || el.closest('[inert]')) { timer = setTimeout(next, 500); return; }
       var target = el.querySelector('.box') || el, x = 0, y = 0, n = target; while (n && n !== pane) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-      var s = screen.clientWidth / 360; tip.style.transform = 'translate(' + (x + target.offsetWidth / 2) * s + 'px,' + (y + target.offsetHeight / 2) * s + 'px)'; tip.classList.add('show');
+      var s = screen.clientWidth / 360; tip.style.translate = (x + target.offsetWidth / 2) * s + 'px ' + (y + target.offsetHeight / 2) * s + 'px'; /* translate, not transform: the tap's `scale` would shrink a transform's distance too */ tip.classList.add('show');
       timer = setTimeout(function () { if (!visible) return; tip.classList.remove('hit'); void tip.offsetWidth; tip.classList.add('hit'); el.classList.add('press'); setTimeout(function () { el.classList.remove('press'); if (rounds < 9) { mine = true; el.click(); mine = false; } }, 170); timer = setTimeout(next, wait); }, 720);
     }
     var io = new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; clearTimeout(timer); if (visible) timer = setTimeout(next, 1100); else tip.classList.remove('show'); }, { threshold: .55 });
