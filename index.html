@@ -6,7 +6,10 @@
 <script>
   // Opening animation: the logo is drawn once per visit (always on local previews); later page loads start at the finished logo. Skipped for reduced motion, deep links and restored scroll.
   // The whole drawing plays on every visit and refresh. Only coming back from another page of this site shows the finished logo
-  (function () { var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type; window.introSeen = nav !== 'reload' && document.referrer.indexOf(location.origin + '/') === 0;
+  (function () { var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type; 
+    // A refresh always starts over: from the top, even if the address points to a section
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; if (nav === 'reload' && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    window.introSeen = nav !== 'reload' && document.referrer.indexOf(location.origin + '/') === 0;
     if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('intro'); window.introDone = new Promise(function (f) { window.endIntro = f; }); } })();
 </script>
 <title>Presencia: asistencia para líderes de grupos pequeños</title>
@@ -232,7 +235,7 @@
   /* Touch devices: scenes are switched by a class and move only transform and opacity, so nothing is repainted while scrolling */
   .arch .leaf { will-change: transform; }
   .touch #k:not(.flat) { height: 165vh; height: 165lvh; } .touch #cierre { height: 150vh; height: 150lvh; } /* short: scenes play by themselves, so a swipe is enough to move on */
-  html.touch { overscroll-behavior-y: none; } /* the page never slides away from its edges */
+  html { overscroll-behavior-y: none; } /* the page never slides away from its edges */
   .down { display: none; } .touch .one > div { padding-bottom: 84px; } @media (max-height: 600px) { .touch .one > div { padding-top: 80px; } }
   .touch .down { position: absolute; left: 50%; bottom: 18px; width: 56px; height: 56px; margin-left: -28px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--blue); background: linear-gradient(145deg, #fff, var(--deep)); box-shadow: 5px 6px 14px rgba(120,134,160,.42), -4px -4px 12px #fff, inset 1px 1px 2px #fff; pointer-events: auto; animation: rise .9s 1.5s var(--ease) both; }
   .touch .down:active { box-shadow: var(--in-sm); } .down svg { width: 26px; height: 26px; animation: nudge 1.9s ease-in-out infinite; } @keyframes nudge { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } } .past .down svg { animation-play-state: paused; }
@@ -254,7 +257,7 @@
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>' +
-    '<link rel="modulepreload" href="/hero-chairs.js?v=14">');
+    '<link rel="modulepreload" href="/hero-chairs.js?v=15">');
 </script>
 <script>
   // PostHog Cloud (EU), loaded through the /ingest proxy in vercel.json
@@ -488,7 +491,7 @@
     var l = (vw - dw) / 2 + 1, t0 = (vh - dh) / 2 + 1, w = dw - 2, h = dh - 2, q = w / 2;
     wall.style.clipPath = 'path(evenodd, "M-9 -9H' + (vw + 9) + 'V' + (vh + 9) + 'H-9ZM' + l + ' ' + (t0 + q) + 'A' + q + ' ' + q + ' 0 0 1 ' + (l + w) + ' ' + (t0 + q) + 'V' + (t0 + h - 19) + 'a19 19 0 0 1 -19 19H' + (l + 19) + 'a19 19 0 0 1 -19 -19Z")'; }
   function finish() { done = held = true; step = 1; root.classList.remove('intro', 'opening', 'up', 'ajar', 'through'); box.remove(); removeEventListener('resize', turned); if (!window.ringAttach) window.loadRing(); window.endIntro(); }
-  function turned() { if (box.clientWidth !== vw) finish(); } addEventListener('resize', turned); // rotated or resized: the door no longer fits, go straight in
+  function turned() { if (Math.abs(box.clientWidth - vw) > 20) finish(); } addEventListener('resize', turned); // rotated or resized: the door no longer fits, go straight in
   function open() { if (done) return; done = true; cv.remove(); name.remove();
     doorway();
     root.classList.remove('intro'); root.classList.add('opening', 'ajar');
@@ -506,6 +509,6 @@
 </script>
 <script type="module">
   // With the opening, the 3D scene starts while the finished logo stands still (see hold)
-  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=2" : "/hero-chairs.js?v=14"); if (!document.documentElement.classList.contains("intro")) loadRing();
+  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=2" : "/hero-chairs.js?v=15"); if (!document.documentElement.classList.contains("intro")) loadRing();
 </script>
 </body></html>

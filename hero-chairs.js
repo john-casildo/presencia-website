@@ -46,7 +46,9 @@ function chairGeometry() {
 const LIGHT = matchMedia('(pointer: coarse)').matches; // phones and tablets get cheaper shaders and shadows
 const canvas = document.createElement('canvas'); canvas.className = 'ring'; canvas.setAttribute('aria-hidden', 'true');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-renderer.setPixelRatio(Math.min(LIGHT ? 1.75 : 2, devicePixelRatio || 1));
+// Sharpness follows the size of the window (about 3 million pixels at most) and drops a little if this computer can't keep up
+let quality = 1;
+const sharpness = () => Math.max(.9, Math.min(LIGHT ? 1.75 : 2, devicePixelRatio || 1, Math.sqrt(3e6 / Math.max(1, w * h))) * quality);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
 
@@ -54,7 +56,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .5
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55;
 scene.add(new THREE.HemisphereLight('#ffffff', '#cfd8e8', .75));
 const sun = new THREE.DirectionalLight('#fffaf2', 2.3); sun.position.set(-3.2, 11, -3); sun.castShadow = true;
-sun.shadow.mapSize.set(LIGHT ? 1024 : 2048, LIGHT ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 26 }); sun.shadow.radius = LIGHT ? 5.5 : 11; sun.shadow.blurSamples = LIGHT ? 10 : 18; sun.shadow.bias = -.0004; scene.add(sun);
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 26 }); sun.shadow.radius = 5.5; sun.shadow.blurSamples = 10; sun.shadow.bias = -.0004; scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: '#5b6f94', opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 const ring = new THREE.Group(); scene.add(ring);
@@ -111,7 +113,7 @@ function makeTwin(stage) {
   const c = document.createElement('canvas'); maskCtx = c.getContext('2d'); twin.append(c); stage.append(twin);
 }
 function drawMask() {
-  const ratio = renderer.getPixelRatio(), c = maskCtx.canvas, W = Math.round(w), H = Math.round(h); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const ratio = renderer.getPixelRatio(), c = maskCtx.canvas, W = Math.round(w / 2), H = Math.round(h / 2); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const own = chairs.map(x => x.mesh.material); chairs.forEach((x, i) => { flat[i].color.setScalar(smooth((x.taken - .3) / .4)); x.mesh.material = flat[i]; });
   floor.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0x000000, 1); renderer.setViewport(0, 0, W / ratio, H / ratio);
   renderer.render(scene, camera); maskCtx.drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H);
@@ -124,13 +126,19 @@ const maskScene = new THREE.Scene(); maskScene.add(new THREE.Mesh(geometry, flat
 const ready = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(maskScene, camera)]).catch(() => {});
 
 const tmp = new THREE.Vector3();
+let slow = 0, seen = 0;
+function keepUp(ms) { // every 45 frames: if a third of them were late, draw fewer pixels
+  if (ms > 100) return; seen++; if (ms > 24) slow++; if (seen < 45) return;
+  if (slow > 15 && quality > .6) { quality *= .8; renderer.setPixelRatio(sharpness()); } seen = slow = 0;
+}
 function frame(now, still) {
   if (!mode) return;
   if (box.getBoundingClientRect().bottom < -40) { last = now; setTimeout(() => requestAnimationFrame(frame), 200); return; } // off screen: rest
+  if (!still && !document.hidden) keepUp(now - last);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const t = (now - start) / 1000;
   const small = box.clientWidth < 700, RADIUS = mode === 'm' && !small ? 2.95 : 2.5, SCALE = mode === 'm' && !small ? 1.4 : 2.1, OUTER = RADIUS + .38 * SCALE;
   const cw = box.clientWidth, ch = box.clientHeight;
-  if (cw !== w || ch !== h) { w = cw; h = ch; renderer.setSize(w, h, false); camera.aspect = w / h; }
+  if (cw !== w || ch !== h) { w = cw; h = ch; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); camera.aspect = w / h; }
   const v = view(t), gather = calm ? 1 : 1 - Math.pow(1 - clamp((t - (mode === 'm' ? .1 : .7)) / 2.4), 4);
   if (!calm) spin += dt * (.11 + (1 - gather) * 1.5);
   ring.rotation.y = spin + (mode === 'k' ? q() * 2.4 : 0);
