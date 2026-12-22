@@ -276,14 +276,14 @@
   .touch #cierre h2, .touch #cierre .end { opacity: 0; transform: translateY(30px); transition: opacity .25s, transform .25s; } .touch #cierre.ready h2, .touch #cierre.ready .end { opacity: 1; transform: none; transition: opacity .6s .5s, transform .8s .5s var(--ease); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-0.170.0/three.module.min.js","three/addons/":"/vendor/three-0.170.0/addons/"}}</script>
 <script>
   // Touch devices get the chairs as pictures (hero-lite.js); computers get them in live 3D (hero-chairs.js)
   window.heroLite = matchMedia('(pointer: coarse)').matches; if (heroLite) document.documentElement.classList.add('touch');
   document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=3"><link rel="preload" as="image" href="/chairs/above.webp">' :
-    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
-    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
-    '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>' +
+    '<link rel="modulepreload" href="/vendor/three-0.170.0/three.module.min.js">' +
+    '<link rel="modulepreload" href="/vendor/three-0.170.0/addons/utils/BufferGeometryUtils.js">' +
+    '<link rel="modulepreload" href="/vendor/three-0.170.0/addons/environments/RoomEnvironment.js">' +
     '<link rel="modulepreload" href="/hero-chairs.js?v=16">');
 </script>
 <script>
@@ -603,6 +603,8 @@
 </script>
 <script type="module">
   // With the opening, the 3D scene starts while the finished logo stands still (see hold)
-  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=3" : "/hero-chairs.js?v=16"); if (!document.documentElement.classList.contains("intro")) loadRing();
+  // If the live 3D can't run (no WebGL, or a file didn't load), computers get the chairs as pictures too
+  const lite = () => import("/hero-lite.js?v=3");
+  window.loadRing = () => window.heroLite ? lite() : import("/hero-chairs.js?v=16").catch(lite); if (!document.documentElement.classList.contains("intro")) loadRing();
 </script>
 </body></html>
