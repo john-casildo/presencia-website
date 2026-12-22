@@ -194,7 +194,8 @@
       phone.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var r = phone.parentNode.getBoundingClientRect(), b = phone.getBoundingClientRect(); phone.classList.add('near'); phone.style.setProperty('--ry', ((e.clientX - b.left) / b.width - .5) * 13 + 'deg'); phone.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * 8 + 'deg'); });
       phone.addEventListener('pointerleave', function () { phone.classList.remove('near'); phone.style.setProperty('--ry', '0deg'); phone.style.setProperty('--rx', '0deg'); });
     }
-    phone.classList.add('away'); new IntersectionObserver(function (es, o) { if (es.some(function (x) { return x.isIntersecting; })) { phone.classList.remove('away'); o.disconnect(); } }, { rootMargin: '0px 0px -12% 0px' }).observe(phone);
+    // Wait until a good part of the phone's place is on screen, and until the browser has painted it, so the entrance is seen
+    phone.classList.add('away'); new IntersectionObserver(function (es, o) { if (!es.some(function (x) { return x.isIntersecting; })) return; o.disconnect(); requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.remove('away'); }); }); }, { rootMargin: '0px 0px -30% 0px' }).observe(phone.parentNode.matches('.mini') ? phone.parentNode : phone);
   }
 
   each(document.querySelectorAll('[data-live]'), function (phone) {

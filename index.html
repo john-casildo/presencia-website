@@ -162,7 +162,7 @@
   @media (hover: hover) { .t-sab:hover .sun { translate: -36px 0; } .t-duo:hover img { scale: 1.05; } .t-sup:hover .code i { box-shadow: var(--in-sm); color: var(--blue); } }
 
   /* Live app screens (phones.js). Drawn at 360 x 780 and scaled to the frame; colors are the app's own */
-  .phone[data-live] { will-change: transform; } .phone { --rx: 0deg; --ry: 0deg; transform: perspective(1300px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .9s var(--ease), opacity .7s; } .phone.near { transition-duration: .18s; } .phone.away { opacity: 0; transform: perspective(1300px) translateY(70px) rotateX(10deg) rotateY(-34deg); }
+  .phone[data-live] { will-change: transform; } .phone { --rx: 0deg; --ry: 0deg; transform: perspective(1300px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 1.3s cubic-bezier(.3, .45, .2, 1), opacity .7s; } .phone.near { transition-duration: .18s; } .phone.away { opacity: .001; /* not 0: Safari would leave it unpainted until it appears */ transform: perspective(1300px) translateY(110px) rotateX(12deg) rotateY(-46deg); }
   .appscreen { --d: #c9cfda; --l: #fff; --o1: 4px 4px 9px var(--d), -4px -4px 9px var(--l); --o2: 2px 2px 5px var(--d), -2px -2px 5px var(--l); --i1: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); position: relative; aspect-ratio: 6 / 13; overflow: hidden; border-radius: 38px; background: #eceef1; color: #1e2733; text-align: left; }
   .ui { position: absolute; left: 0; top: 0; width: 360px; height: 780px; overflow: hidden; background: #eceef1; transform-origin: 0 0; transform: translateX(102%) scale(var(--s, .78)); transition: transform .7s var(--ease), visibility 0s .7s; visibility: hidden; font: 400 15px/1.3 "DM Sans", sans-serif; } .ui.now { transform: scale(var(--s, .78)); visibility: visible; transition-delay: 0s; } .ui.past { transform: translateX(-28%) scale(var(--s, .78)); }
   .ui button { font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .ui :focus-visible { outline: 3px solid #4a7fd4; outline-offset: 2px; } .ui small { font-size: 13px; color: #667085; } .ui b { font-weight: 600; } .ui p { margin: 0; max-width: none; }
@@ -322,7 +322,7 @@
 </main>
 <footer><div class="wrap"><img src="/logo-wordmark.svg" alt="Presencia" width="969" height="198" loading="lazy">
   <nav aria-label="Pie de página"><a href="/privacidad">Política de privacidad</a><a href="#preguntas">Preguntas frecuentes</a><a href="mailto:presenciano.reply@gmail.com">Soporte</a></nav><p>© 2026 Presencia. Hecho para líderes de grupos pequeños.</p></div></footer>
-<script src="/phones.js?v=5"></script>
+<script src="/phones.js?v=6"></script>
 <script>
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
