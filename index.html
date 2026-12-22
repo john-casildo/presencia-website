@@ -231,6 +231,9 @@
   /* Touch devices: scenes are switched by a class and move only transform and opacity, so nothing is repainted while scrolling */
   .arch .leaf { will-change: transform; }
   .touch #k:not(.flat) { height: 165vh; height: 165lvh; } .touch #cierre { height: 150vh; height: 150lvh; } /* short: scenes play by themselves, so a swipe is enough to move on */
+  html.touch { overscroll-behavior-y: none; } /* the page never slides away from its edges; pulling down is handled below */
+  .pull { position: fixed; z-index: 45; left: 50%; top: 0; width: 60px; height: 60px; margin-left: -30px; display: grid; place-items: center; border-radius: 50%; color: var(--mid); background: linear-gradient(145deg, #fff, var(--deep)); box-shadow: 6px 8px 20px rgba(90,106,138,.42), -4px -4px 12px #fff, inset 1px 1px 2px #fff; transform: translateY(-90px); visibility: hidden; pointer-events: none; will-change: transform; transition: transform .45s var(--ease), color .2s, box-shadow .2s, visibility 0s .45s; }
+  .pull.on { visibility: visible; transition: color .2s, box-shadow .2s; } .pull.ready { color: var(--blue); } .pull.go { visibility: visible; color: var(--blue); box-shadow: var(--in-sm), 6px 8px 20px rgba(90,106,138,.3); transition: transform .25s var(--ease), box-shadow .2s; } .pull svg { width: 26px; height: 26px; } .pull.go svg { animation: spin .8s linear infinite; } @keyframes spin { to { rotate: 360deg; } }
   .down { display: none; } .touch .one > div { padding-bottom: 84px; } @media (max-height: 600px) { .touch .one > div { padding-top: 80px; } }
   .touch .down { position: absolute; left: 50%; bottom: 18px; width: 56px; height: 56px; margin-left: -28px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--blue); background: linear-gradient(145deg, #fff, var(--deep)); box-shadow: 5px 6px 14px rgba(120,134,160,.42), -4px -4px 12px #fff, inset 1px 1px 2px #fff; pointer-events: auto; animation: rise .9s 1.5s var(--ease) both; }
   .touch .down:active { box-shadow: var(--in-sm); } .down svg { width: 26px; height: 26px; animation: nudge 1.9s ease-in-out infinite; } @keyframes nudge { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } } .past .down svg { animation-play-state: paused; }
@@ -390,6 +393,20 @@
   $$('.trip, .visit').forEach(function (el) { seen(el, function (v) { el.classList.toggle('rest', !v); }, '80px'); });
 
   $('.down').onclick = function () { scrollTo({ top: k.offsetTop + k.offsetHeight - innerHeight, behavior: calm ? 'auto' : 'smooth' }); };
+
+  // Pull to refresh: only from the very top, straight down, and only when let go past the mark. The page itself stays still
+  if (window.heroLite && window.CSS && CSS.supports('overscroll-behavior-y', 'none')) (function () {
+    var b = document.createElement('div'), x0 = 0, y0 = 0, on = false, pulling = false, far = 0, MARK = 120; b.className = 'pull'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>'; document.body.append(b); var icon = b.firstChild;
+    function release(go) { on = pulling = false; b.classList.remove('on', 'ready'); b.style.transform = go ? 'translateY(84px)' : ''; if (!go) icon.style.transform = ''; }
+    addEventListener('touchstart', function (e) { on = e.touches.length === 1 && scrollY <= 0 && menu.getAttribute('aria-expanded') !== 'true' && !b.classList.contains('go') && !root.classList.contains('intro') && !root.classList.contains('opening'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; far = 0; if (!on && pulling) release(false); }, { passive: true });
+    addEventListener('touchmove', function (e) { if (!on) return; var dx = Math.abs(e.touches[0].clientX - x0), dy = e.touches[0].clientY - y0;
+      if (!pulling) { if (scrollY > 0 || dy < -6 || dx > 12 && dx > dy) { on = false; return; } if (dy < 12) return; pulling = true; b.classList.add('on'); }
+      far = Math.max(0, dy - 12); var p = Math.min(1, far / MARK); b.style.transform = 'translateY(' + (-70 + 154 * (1 - Math.pow(1 - p, 1.6)) + Math.min(14, Math.max(0, far - MARK) * .06)).toFixed(1) + 'px)'; icon.style.transform = 'rotate(' + (p * 270 - 270).toFixed(0) + 'deg)'; b.classList.toggle('ready', far >= MARK); }, { passive: true });
+    addEventListener('touchend', function () { if (!pulling) { on = false; return; } var go = far >= MARK; release(go); if (go) { b.classList.add('go'); setTimeout(function () { location.reload(); }, 450); } });
+    addEventListener('touchcancel', function () { if (pulling) release(false); on = false; });
+    addEventListener('pageshow', function (e) { if (e.persisted) { b.classList.remove('go'); release(false); } });
+  })();
 
   // Steps move the phone
   var steps = $$('.step'), side = $('.side .phone');
