@@ -226,6 +226,8 @@
       return { ui: ui, plan: plan };
     });
     phone.replaceChildren(screen);
+    var chip = document.createElement('span'); chip.className = 'try'; chip.setAttribute('aria-hidden', 'true'); chip.textContent = 'Pruébalo, es interactivo'; phone.append(chip);
+    phone.addEventListener('pointerdown', function gone() { chip.classList.add('off'); phone.removeEventListener('pointerdown', gone); });
     var fit = function () { if (screen.clientWidth) screen.style.setProperty('--s', screen.clientWidth / 360); }; new ResizeObserver(fit).observe(screen);
     panes.forEach(function (p, i) { taps[i] = demo(phone, screen, p.ui, p.plan); }); tilt(phone);
     phone.goTo = function (n) {

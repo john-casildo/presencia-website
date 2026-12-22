@@ -19,11 +19,11 @@ box.prepend(lite);
 // The tilted ring fills the space between the headline and the note at the bottom
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, size = 1.319 * Math.max(h * 1.32, w < 700 ? 0 : w * .98); above.style.width = above.style.height = size + 'px';
-  const top = two.offsetTop + two.offsetHeight + 18, bottom = one.offsetHeight - 44, width = Math.min(w * .96, 760, (bottom - top) * RATIO), height = width / RATIO;
-  const x = (w - width) / 2, y = top + (bottom - top - height) * .35; ring.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+  const top = two.offsetTop + two.offsetHeight + 18, app = stage.querySelector('.roster'), wide = matchMedia('(min-width: 900px) and (orientation: landscape)').matches, bottom = wide ? one.offsetHeight - 44 : app.offsetTop - 6, width = Math.min(w * (wide ? .6 : .96), 760, (bottom - top) * RATIO), height = width / RATIO;
+  const x = (w - width) / 2 - (wide ? w * .155 : 0), y = top + (bottom - top - height) * .35; ring.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
   faces.forEach((f, i) => { const s = SEATS[i], d = s[4] * width; f.style.cssText = `width:${d}px;height:${d}px;z-index:${s[5]};transform:translate(${x + s[2] * width - d / 2}px,${y + s[3] * height - d / 2}px)`; });
 }
-function count() { const n = here.filter(Boolean).length; counter.innerHTML = (n === COUNT ? 'Hoy vinieron todos' : n + ' de ' + COUNT + ' presentes') + '<small>Toca a una persona para probar</small>'; }
+function count() { if (window.heroCount) window.heroCount(here); }
 function seat(i, on) { if (here[i] === on) return false; here[i] = on; chairs[i].classList.toggle('taken', on); faces[i].setAttribute('aria-pressed', String(on)); return true; }
 // Once the second scene is on screen people arrive one by one, by themselves; they leave when the visitor goes back up
 let timers = [], coming = false;

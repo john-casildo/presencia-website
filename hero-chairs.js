@@ -72,11 +72,12 @@ const q = () => window.heroQ ?? (parseFloat(getComputedStyle(root).getPropertyVa
 
 // K ends with a headline above the ring. Size and lower the ring so no chair can reach the words, at any angle of
 // the revolution: measure the tallest point (a chair at the back) and the lowest one (feet at the front).
+const wide = matchMedia('(min-width: 900px) and (orientation: landscape)'), side = () => wide.matches ? .155 : 0; // the app takes the right side
 const probe = new THREE.PerspectiveCamera(FOV, 1, .5, 80), pt = new THREE.Vector3();
 let fitKey = '', fitted = null;
 function fitUnderText(tilt, wantPx) {
   const text = box.closest('.stage').querySelector('.two'), one = box.closest('.stage').querySelector('.one'); if (!text) return { px: wantPx, shift: .2 };
-  const top = text.offsetTop + text.offsetHeight + 22, bottom = (one ? one.offsetHeight : h) - 44, key = [w, h, top, bottom].join();
+  const top = text.offsetTop + text.offsetHeight + 22, app = box.closest('.stage').querySelector('.roster'), bottom = app && !wide.matches ? app.offsetTop - 6 : (one ? one.offsetHeight : h) - 44, key = [w, h, top, bottom].join();
   if (key === fitKey) return fitted; fitKey = key;
   const R = 2.5, S = 2.1, a = tilt * Math.PI / 180; let px = wantPx, hi = 0, lo = 0;
   for (let i = 0; i < 6; i++) {
@@ -93,14 +94,14 @@ function fitUnderText(tilt, wantPx) {
 function view(t) {
   const small = w < 700, k = mode === 'k' ? smooth((q() - .06) / .38) : 0;
   if (mode === 'k') {
-    const tilt = small ? 48 : 30, end = fitUnderText(tilt, small ? w * .98 : Math.min(w * .6, h * .94));
-    return { tilt: mix(89, tilt, k), px: mix(Math.max(1.32 * h, small ? 0 : .98 * w), end.px, k), shift: mix(0, end.shift, k), k };
+    const tilt = small ? 48 : 30, end = fitUnderText(tilt, small ? w * .98 : Math.min(w * (side() ? .56 : .6), h * .94));
+    return { tilt: mix(89, tilt, k), px: mix(Math.max(1.32 * h, small ? 0 : .98 * w), end.px, k), shift: mix(0, end.shift, k), side: side() * k, k };
   }
   if (mode === 'l') return { tilt: 38, px: w * 1.02, shift: .12, k: 1 };
   return { tilt: small ? 48 : 38, px: small ? w * .98 : Math.min(w * .9, h * 1.46), shift: small ? .32 : .075, k: 1 };
 }
 function setHere(i, on) { const c = chairs[i]; if (c.here === on) return; c.here = on; const b = seats[i]; if (b) { b.setAttribute('aria-pressed', String(on)); } count(); }
-function count() { if (!counter) return; const n = chairs.filter(c => c.here).length; counter.innerHTML = (n === COUNT ? 'Hoy vinieron todos' : n + ' de ' + COUNT + ' presentes') + '<small>Toca a una persona para probar</small>'; }
+function count() { if (counter && window.heroCount) window.heroCount(chairs.map(c => c.here)); }
 
 // Words that sit over the ring get a white twin. Its mask is the silhouette of the blue chairs, so letters
 // switch color exactly where a chair is behind them. Only pages that define .twin styles (v3) use it.
@@ -146,7 +147,7 @@ function frame(now, still) {
   const tilt = clamp(v.tilt + my * 2.2, 8, 89.4) * Math.PI / 180, yaw = mx * .05;
   const worldW = 2 * OUTER * w / v.px, dist = worldW / (2 * Math.tan(FOV / 2 * Math.PI / 180) * camera.aspect);
   camera.position.set(Math.sin(yaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist, Math.cos(yaw) * Math.cos(tilt) * dist); camera.lookAt(0, 0, 0);
-  camera.setViewOffset(w, h, 0, -v.shift * h, w, h); camera.updateMatrixWorld();
+  camera.setViewOffset(w, h, (v.side || 0) * w, -v.shift * h, w, h); camera.updateMatrixWorld();
 
   // Who has arrived: K follows the scroll, L and M follow the clock
   if (!touched) chairs.forEach((c, i) => { const order = (i * 3) % COUNT, on = i !== ABSENT && (calm && mode !== 'k' || (mode === 'k' ? q() > .5 + order * .05 : t > (mode === 'l' ? 3 : 2.4) + order * .28)); setHere(i, on); });
