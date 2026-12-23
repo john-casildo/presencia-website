@@ -36,20 +36,19 @@
       '<div class="stp" aria-hidden="true">' + ['Asistencia', 'Actividades', 'Resumen'].map(function (t, i) { return '<span class="' + (i + 1 < step ? 'ok' : i + 1 === step ? 'on' : '') + '"><i>' + (i + 1 < step ? icon('check') : i + 1) + '</i>' + t + '</span>'; }).join('') + '</div>';
   }
 
-  // Screens that follow a process: pages inside one phone, a list of steps beside it, and a phone that can change hands.
+  // Screens that follow a process: pages inside one phone, which turns around when it becomes somebody else's.
   function page(html) { return '<div class="f-pg">' + html + '</div>'; }
-  function flow(ui, map, owners, redraw) {
-    var pages = ui.querySelectorAll('.f-pg'), now = 0, busy = null, tile = null, back = null;
+  function flow(ui, map, owners) { // map: whose phone each page belongs to
+    var pages = ui.querySelectorAll('.f-pg'), now = 0, busy = null, label = null;
     function set(n) { each(pages, function (p, i) { p.classList.toggle('f-cur', i === n); p.classList.toggle('f-past', i < n); p.inert = i !== n; }); now = n; }
-    function tell(n) { if (!tile) return; each(tile.querySelectorAll('.f-steps button'), function (b, i) { if (i === map[n][0]) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); if (owners) put(tile.querySelector('.f-who'), owners[map[n][1]]); }
+    function tell(n) { if (label) put(label, owners[map[n]]); }
     function cut(fn) { ui.classList.add('f-cut'); fn(); void ui.offsetWidth; ui.classList.remove('f-cut'); }
     function go(n) {
-      if (n === now) return; var turn = map[n][1] !== map[now][1], phone = ui.closest('.phone'), key = document.activeElement && ui.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+      if (n === now) return; var turn = map[n] !== map[now], phone = ui.closest('.phone'), key = document.activeElement && ui.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
       if (busy) { busy.cancel(); busy = null; }
-      if (!turn || !phone) set(n); else if (back) trade(phone, n); else flip(phone, n);
+      if (!turn || !phone) set(n); else flip(phone, n);
       tell(n); if (key) { var f = pages[n].querySelector('button'); if (f) f.focus({ preventScroll: true }); }
     }
-    // One phone: it turns around, and it is somebody else's
     function flip(phone, n) {
       if (calm) { cut(function () { set(n); }); return; }
       busy = phone.animate([{ rotate: 'y 0deg' }, { rotate: 'y 90deg' }], { duration: 300, easing: 'cubic-bezier(.5,0,1,.6)' });
@@ -57,25 +56,8 @@
       var done = function () { cut(function () { set(n); }); busy = phone.animate([{ rotate: 'y -90deg' }, { rotate: 'y 0deg' }], { duration: 620, easing: 'cubic-bezier(.15,.7,.2,1)' }); };
       busy.onfinish = done; busy.oncancel = function () { set(n); };
     }
-    // Two phones: the one behind comes to the front. The live screen always travels with the phone in front; the other holds a still copy
-    function still(n) { var c = ui.cloneNode(true); each(c.querySelectorAll('.f-pg'), function (p, i) { p.classList.toggle('f-cur', i === n); p.classList.toggle('f-past', i < n); }); c.classList.add('f-cut'); back.querySelector('.appscreen').replaceChildren(c); }
-    function trade(phone, n) {
-      var side = map[n][1]; still(now); cut(function () { set(n); }); phone.parentNode.dataset.side = side; if (calm) return;
-      var o = getComputedStyle(phone.parentNode).getPropertyValue('--o').trim(), here = side ? o : '0px', there = side ? '0px' : o, t = { duration: 900, easing: 'cubic-bezier(.45,.05,.2,1)' }, out = side ? 1 : -1;
-      busy = phone.animate([{ translate: here + ' 0', scale: .86, zIndex: 1 }, { translate: 'calc(' + here + ' + ' + out * 34 + '%) 0', scale: .94, zIndex: 1, offset: .48 }, { translate: 'calc(' + here + ' + ' + out * 34 + '%) 0', scale: .95, zIndex: 3, offset: .5 }, { translate: here + ' 0', scale: 1, zIndex: 3 }], t);
-      back.animate([{ translate: there + ' 0', scale: 1, zIndex: 2 }, { translate: 'calc(' + there + ' + ' + -out * 34 + '%) 0', scale: .93, zIndex: 2, offset: .5 }, { translate: there + ' 0', scale: .86, zIndex: 2 }], t);
-      back.querySelector('.f-veil').animate([{ opacity: 0 }, { opacity: 1 }], t);
-    }
     set(0);
-    ui.begin = function (phone) {
-      tile = phone.closest('.tile'); if (!tile) return; var stage = phone.closest('.f-stage');
-      if (stage && stage.classList.contains('f-deck')) {
-        back = document.createElement('div'); back.className = 'phone f-behind'; back.setAttribute('aria-hidden', 'true'); back.inert = true; back.innerHTML = '<div class="appscreen"></div><span class="f-veil"></span>'; stage.append(back); stage.dataset.side = 0;
-        var bs = back.firstChild; new ResizeObserver(function () { if (bs.clientWidth) bs.style.setProperty('--s', bs.clientWidth / 360); }).observe(bs); still(map.findIndex(function (m) { return m[1] === 1; }));
-      }
-      each(tile.querySelectorAll('.f-steps button'), function (b, i) { b.onclick = function () { phone.dispatchEvent(new Event('pointerdown')); go(map.findIndex(function (m) { return m[0] === i; })); }; });
-      tell(0);
-    };
+    ui.begin = function (phone) { var tile = phone.closest('.tile'); label = tile && tile.querySelector('.f-who'); tell(0); };
     return go;
   }
 
@@ -223,7 +205,7 @@
         page(BAR + '<div class="hd"><span class="sq" aria-hidden="true">' + icon('back') + '</span><div><b>Registrar reunión</b><small>Paso 1 de 2 · Culto de sábado</small></div></div><div class="card date"><div><small class="mono">Fecha del culto</small><b>Sáb 10 oct 2026</b></div><span class="sq" aria-hidden="true">' + icon('edit') + '</span></div>' +
           '<div class="cap"><span class="mono">Miembros</span><em></em></div><div class="ppl f-sat">' + NAMES.map(function (n, i) { return '<button type="button" class="card row" data-i="' + i + '"><span class="av">' + initials(n) + '</span><span>' + n + '<small></small></span><i class="box"></i></button>'; }).join('') + '</div><button type="button" class="go f-next">Continuar</button>') +
         page(BAR + '<div class="f-ok"><span class="seal">' + icon('check') + '</span><b class="f-xl">¡Listo!</b><p>Culto de sábado registrado</p><div class="f-two"><span data-m="P"><b></b>Presentes</span><span data-m="A"><b></b>Ausentes</span></div></div><button type="button" class="go f-again">Volver al inicio</button>');
-      var go = flow(ui, [[0, 0], [1, 0], [1, 0], [2, 1], [2, 1]], ['En el teléfono de un miembro', 'En tu teléfono'], draw);
+      var go = flow(ui, [0, 0, 0, 1, 1], ['En el teléfono de un miembro', 'En tu teléfono']);
       function draw() {
         each(ui.querySelectorAll('.f-ch'), function (b, i) { b.setAttribute('aria-pressed', String(i === church)); }); ui.querySelector('.f-well strong').textContent = CH[church][0];
         var n = 0; each(ui.querySelectorAll('.f-sat .row'), function (r, i) { var on = came[i] !== undefined, b = r.lastChild; if (on) n++; if ((b.dataset.m === 'P') !== on) { b.dataset.m = on ? 'P' : ''; b.innerHTML = on ? icon('check') : ''; } r.querySelector('small').textContent = on ? CH[came[i]][0] : 'Sin marcar'; r.setAttribute('aria-pressed', String(on)); });
@@ -248,7 +230,7 @@
         page(BAR + '<div class="hd left"><button type="button" class="sq f-back0" aria-label="Volver">' + icon('back') + '</button><b class="f-h">Dúo Misionero</b></div><b class="f-names"></b><div class="f-tabs" aria-hidden="true"><span>Actividades</span><span>Estudios Bíblicos</span></div><small class="mono f-cap">Interesados que atiende el dúo</small><div class="f-duos">' +
           '<button type="button" class="card f-study"><span class="f-row"><span class="av">CV</span><span><b>Carlos Vega</b><small class="f-tag"></small></span>' + icon('next') + '</span><span class="f-pro"><span></span><b></b></span><i class="f-rail"><s></s></i></button></div>') +
         page(BAR + '<div class="hd left"><button type="button" class="sq f-back2" aria-label="Volver al dúo">' + icon('back') + '</button><b class="f-h">Carlos Vega</b></div><div class="card f-prog"><div><small class="mono">Progreso</small><b></b></div><strong></strong><i class="f-rail"><s></s></i></div><div class="ppl f-less">' + [3, 4, 5, 6, 7, 8].map(function (i) { return '<button type="button" class="card row" data-l="' + i + '"><span class="f-n">' + (i + 1) + '</span><span>' + TITLES[i] + '<small></small></span><i class="box"></i></button>'; }).join('') + '</div>');
-      var go = flow(ui, [[0, 0], [0, 0], [1, 0], [2, 0]], null, draw);
+      var go = flow(ui, [0, 0, 0, 0], ['En tu teléfono']);
       function draw(news) {
         ui.querySelector('.f-cap').textContent = duos.length + (duos.length === 1 ? ' dúo activo' : ' dúos activos');
         ui.querySelector('.f-duos').innerHTML = duos.map(function (d, i) { return '<button type="button" class="card f-duo' + (news === d ? ' new' : '') + '" data-d="' + i + '"><span class="f-row"><span class="f-pair"><i>' + initials(NAMES[d[0]]) + '</i><i>' + initials(NAMES[d[1]]) + '</i></span><span><b>' + NAMES[d[0]] + '</b><small>con ' + NAMES[d[1]] + '</small></span>' + icon('next') + '</span><span class="f-foot"><em>' + (d[2] ? '2 actividades' : 'Nuevo') + '</em>' + (d[2] ? d[2] + ' visitas en el trimestre' : 'Sin actividades todavía') + '</span></button>'; }).join('');
@@ -282,7 +264,7 @@
         page(BAR + '<div class="f-ok"><span class="seal">' + icon('check') + '</span><b class="f-xl">¡Listo!</b><p>Enviado a tu líder</p><small>Tu líder lo revisará. Cuando lo apruebe, aparecerá en el historial del grupo.</small><div class="tri"><span data-m="P"><b>7</b>Presentes</span><span data-m="A"><b>1</b>Ausentes</span><span data-m="J"><b>0</b>Justif.</span></div></div><button type="button" class="go f-sent">Volver al inicio</button>') +
         page(BAR + '<div class="hd left"><span class="sq" aria-hidden="true">' + icon('back') + '</span><b class="f-h">Registro del suplente</b></div><div class="card f-rev"><small class="mono">Reunión de GP</small><b>Martes, 6 de octubre</b><p class="f-by"></p><div class="tri"><span data-m="P"><b>7</b>Presentes</span><span data-m="A"><b>1</b>Ausentes</span><span data-m="J"><b>0</b>Justif.</span></div><small class="mono">Actividades</small><div class="ln"><span>Repartir literatura</span><b>17 libros</b></div><div class="ln"><span>Peticiones de oración</span><b>5 personas</b></div><button type="button" class="f-btn f-yes">Aprobar</button><span class="f-no" aria-hidden="true">Rechazar</span></div>') +
         page(BAR + '<div class="f-ok"><span class="seal">' + icon('check') + '</span><b>Reunión aprobada</b><p>Ya aparece en el historial.</p></div><button type="button" class="go f-again">Asignar otro suplente</button>');
-      var go = flow(ui, [[0, 0], [0, 0], [1, 1], [2, 1], [2, 1], [3, 0], [3, 0]], ['En tu teléfono', 'En el teléfono del suplente'], draw);
+      var go = flow(ui, [0, 0, 1, 1, 1, 0, 0], ['En tu teléfono', 'En el teléfono del suplente']);
       function draw() {
         each(ui.querySelectorAll('.f-pick .row'), function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === who)); });
         ui.querySelector('.f-name').textContent = NAMES[who]; ui.querySelector('.f-by').textContent = 'Registró: ' + NAMES[who]; ui.querySelector('.f-boxes').classList.toggle('f-full', typed); ui.querySelector('.f-enter').setAttribute('aria-disabled', String(!typed));
