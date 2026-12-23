@@ -541,7 +541,7 @@
     trace(tick, ci, 16.8, 'rgb(' + BLUE + ')'); }
 
   // Frame-paced like the app: if the browser stalls while loading, the drawing pauses instead of skipping ahead
-  var END = 1500, SPEED = 2.7, t = 0, last = 0, done = false, step = 0, held = false;
+  var END = 1500, SPEED = 1.25, t = 0, last = 0, done = false, step = 0, held = false;
   // The finished logo is also painted on the door: once per leaf (each shows its half), plus a copy with the light and shadow of raised letters
   function paint() { draw(END);
     function layer(raised) { var c = document.createElement('canvas'), g = c.getContext('2d'), far = cv.width * 2; c.width = cv.width; c.height = cv.height; c.style.cssText = 'width:' + cw + 'px;height:' + ch + 'px;margin:' + -ch / 2 + 'px 0 0 ' + -cw / 2 + 'px';
