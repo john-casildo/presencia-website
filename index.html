@@ -196,6 +196,7 @@
 
   /* Live app screens (phones.js). Drawn at 360 x 780 and scaled to the frame; colors are the app's own */
   .phone[data-live] { will-change: transform; } .phone { --rx: 0deg; --ry: 0deg; transform: perspective(1300px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 1.3s cubic-bezier(.3, .45, .2, 1), opacity .7s; } .phone.near { transition-duration: .18s; } .phone.away { opacity: .001; /* not 0: Safari would leave it unpainted until it appears */ transform: perspective(1300px) translateY(110px) rotateX(12deg) rotateY(-46deg); }
+  .appscreen { content-visibility: auto; } /* the browser skips each live screen until it is near the visible part of the page */
   .appscreen { --d: #c9cfda; --l: #fff; --o1: 4px 4px 9px var(--d), -4px -4px 9px var(--l); --o2: 2px 2px 5px var(--d), -2px -2px 5px var(--l); --i1: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); position: relative; aspect-ratio: 6 / 13; overflow: hidden; border-radius: 38px; background: #eceef1; color: #1e2733; text-align: left; }
   .ui { position: absolute; left: 0; top: 0; width: 360px; height: 780px; overflow: hidden; background: #eceef1; transform-origin: 0 0; transform: translateX(102%) scale(var(--s, .78)); transition: transform .7s var(--ease), visibility 0s .7s; visibility: hidden; font: 400 15px/1.3 "DM Sans", sans-serif; } .ui.now { transform: scale(var(--s, .78)); visibility: visible; transition-delay: 0s; } .ui.past { transform: translateX(-28%) scale(var(--s, .78)); }
   .ui button { font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .ui :focus-visible { outline: 3px solid #4a7fd4; outline-offset: 2px; } .ui small { font-size: 13px; color: #667085; } .ui b { font-weight: 600; } .ui p { margin: 0; max-width: none; }
@@ -294,7 +295,8 @@
     '<link rel="modulepreload" href="/hero-chairs.js?v=16">');
 </script>
 <script>
-  // PostHog Cloud (EU), loaded through the /ingest proxy in vercel.json
+  // PostHog Cloud (EU), loaded through the /ingest proxy in vercel.json.
+  // It starts once the opening is over and the chairs have settled, in a pause between scrolls: its session recorder is heavy enough to freeze the drawing on slow phones
   (function () {
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return; // no analytics from local previews
     var s = document.createElement('script');
@@ -308,7 +310,9 @@
         person_profiles: 'identified_only'
       });
     };
-    document.head.appendChild(s);
+    var moved = 0; addEventListener('scroll', function () { moved = performance.now(); }, { passive: true });
+    function begin() { if (moved && performance.now() - moved < 700) setTimeout(begin, 300); else document.head.appendChild(s); } // never in the middle of a scroll
+    Promise.resolve(window.introDone).then(function () { setTimeout(begin, 2000); });
   })();
 </script>
 </head>
