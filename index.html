@@ -287,12 +287,14 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28"}}</script>
 <script>
   // Touch devices get the chairs as pictures (hero-lite.js); computers get them in live 3D (hero-chairs.js)
-  window.heroLite = matchMedia('(pointer: coarse)').matches; if (heroLite) document.documentElement.classList.add('touch');
+  window.heroLite = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2; // also very modest computers
+  try { if (Date.now() - localStorage.getItem('chairs-light') < 864e5) heroLite = true; } catch (e) {} // and, for a day, one where the 3D chairs could not keep up
+  if (heroLite) document.documentElement.classList.add('touch');
   document.head.insertAdjacentHTML('beforeend', heroLite ? '<link rel="modulepreload" href="/hero-lite.js?v=3"><link rel="preload" as="image" href="/chairs/above.webp">' :
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28">' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>' +
     '<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>' +
-    '<link rel="modulepreload" href="/hero-chairs.js?v=16">');
+    '<link rel="modulepreload" href="/hero-chairs.js?v=17">');
 </script>
 <script>
   // Heavy work waits for the opening to end, and then for a pause between scrolls
@@ -564,14 +566,21 @@
       if (!raised) g.drawImage(cv, 0, 0); else [['#fff', -1.5, -1.5, 1.5], ['rgba(110,124,150,.6)', 3, 4, 5]].forEach(function (q) { g.shadowColor = q[0]; g.shadowOffsetX = q[1] * d + far; g.shadowOffsetY = q[2] * d; g.shadowBlur = q[3] * d; g.drawImage(cv, -far, 0); });
       return c; }
     box.querySelectorAll('.mark').forEach(function (m) { m.style.visibility = 'hidden'; m.append(layer(true), layer(false)); }); draw(0); }
-  function hold() { if (held) return; held = true; draw(END); rise(); }
+  // Building the 3D chairs freezes the page for a moment, so it only runs while nothing moves: before the pencil starts, while the finished logo stands still, and after the door
+  var still = true, queue = [], ring = null;
+  window.ringMay = function () { return new Promise(function (f) { if (still) setTimeout(f); else queue.push(f); }); };
+  function rest(on) { still = on; if (on) queue.splice(0).forEach(function (f) { setTimeout(f); }); }
+  function build() { if (!ring && window.loadRing && !window.heroLite) { ring = window.loadRing(); ring.then(function () { ring.built = true; }, function () { ring.built = true; }); } }
+  function hold() { if (held) return; held = true; draw(END); if (!ring) return rise(); rest(true);
+    var late = new Promise(function (f) { setTimeout(f, 300); });
+    Promise.race([ring.then(function () { return window.ringWarm(); }).catch(function () {}), late]).then(function () { rest(false); requestAnimationFrame(rise); }); }
   function rise() { if (step) return; step = 1; box.querySelectorAll('.mark').forEach(function (m) { m.style.visibility = ''; });
     box.getBoundingClientRect(); root.classList.add('up'); cv.remove(); setTimeout(doorway, 240); setTimeout(open, 300); }
   // Cut the doorway out of the wall. Done just before the door opens, while it still covers the hole
   function doorway() { if (wall.style.clipPath) return;
     var l = (vw - dw) / 2 + 1, t0 = (vh - dh) / 2 + 1, w = dw - 2, h = dh - 2, q = w / 2;
     wall.style.clipPath = 'path(evenodd, "M-9 -9H' + (vw + 9) + 'V' + (vh + 9) + 'H-9ZM' + l + ' ' + (t0 + q) + 'A' + q + ' ' + q + ' 0 0 1 ' + (l + w) + ' ' + (t0 + q) + 'V' + (t0 + h - 19) + 'a19 19 0 0 1 -19 19H' + (l + 19) + 'a19 19 0 0 1 -19 -19Z")'; }
-  function finish() { unlock(); done = held = true; step = 1; root.classList.remove('intro', 'opening', 'up', 'ajar', 'through'); box.remove(); removeEventListener('resize', turned); if (!window.ringAttach) window.loadRing(); window.endIntro(); }
+  function finish() { rest(true); unlock(); done = held = true; step = 1; root.classList.remove('intro', 'opening', 'up', 'ajar', 'through'); box.remove(); removeEventListener('resize', turned); if (!window.ringAttach) window.loadRing(); window.endIntro(); }
   function turned() { if (Math.abs(box.clientWidth - vw) > 20) finish(); } addEventListener('resize', turned); // rotated or resized: the door no longer fits, go straight in
   function open() { if (done) return; done = true; cv.remove();
     doorway();
@@ -586,14 +595,14 @@
   function unlock() { if (!done && scrollY && scrollY < innerHeight / 2) scrollTo(0, 0); ['wheel', 'touchmove', 'keydown'].forEach(function (n) { removeEventListener(n, lock); }); }
   ['wheel', 'touchmove', 'keydown'].forEach(function (n) { addEventListener(n, lock, { passive: false }); });
   scrollTo(0, 0); paint(); if (window.introSeen) t = 1080;
-  // Like the app, wait for the browser to settle (two smooth frames, at most .25 s) before the pencil touches the wall
-  (function settle(now, before, calm, since) { calm = before && now - before < 34 ? calm + 1 : 0; since = since || now; if (calm >= 2 || now - since > 250) requestAnimationFrame(frame); else requestAnimationFrame(function (n) { settle(n, now, calm, since); }); })(performance.now(), 0, 0, 0); 
+  // Like the app, wait for the browser to settle (two smooth frames, at most .3 s) before the pencil touches the wall
+  (function settle(now, before, calm, since) { build(); calm = before && now - before < 34 ? calm + 1 : 0; since = since || now; if (calm >= 2 && (window.heroLite || ring && ring.built) || now - since > (window.heroLite ? 250 : 300)) { rest(false); requestAnimationFrame(frame); } else requestAnimationFrame(function (n) { settle(n, now, calm, since); }); })(performance.now(), 0, 0, 0); 
   // Never trap a visitor behind the curtain. Counted only while the page is visible, so a tab opened in the background still gets the opening
   (function guard(left) { if (done) return; if (left <= 0) return open(); setTimeout(function () { guard(document.hidden ? left : left - 500); }, 500); })(5000);
 })();
 </script>
 <script type="module">
-  // With the opening, the 3D scene starts once the door is open (see finish), so building it can't make the door stutter
-  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=3" : "/hero-chairs.js?v=16"); if (!document.documentElement.classList.contains("intro")) loadRing();
+  // With the opening, the 3D scene is built in pieces while nothing on screen moves (see ringMay)
+  window.loadRing = () => import(window.heroLite ? "/hero-lite.js?v=3" : "/hero-chairs.js?v=17"); if (!document.documentElement.classList.contains("intro")) loadRing();
 </script>
 </body></html>

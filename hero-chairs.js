@@ -44,14 +44,20 @@ function chairGeometry() {
 }
 
 const LIGHT = matchMedia('(pointer: coarse)').matches; // phones and tablets get cheaper shaders and shadows
+// Starting up is split into pieces, each run when the opening allows it (ringMay in index.html), so the pencil and the door never freeze
+const turn = () => window.ringMay ? window.ringMay() : new Promise(f => setTimeout(f));
+await turn();
 const canvas = document.createElement('canvas'); canvas.className = 'ring'; canvas.setAttribute('aria-hidden', 'true');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-// Sharpness follows the size of the window (about 3 million pixels at most) and drops a little if this computer can't keep up
-let quality = 1;
+// Sharpness follows the size of the window (about 3 million pixels at most)
+// A computer that can't keep up goes down a level: fewer pixels, then shadows and letters refreshed less often, then every other frame
+const LEVELS = [{ quality: 1, shadows: 1, letters: 1, every: 1 }, { quality: .78, shadows: 2, letters: 2, every: 1 }, { quality: .6, shadows: 3, letters: 3, every: 1 }, { quality: .6, shadows: 2, letters: 2, every: 2 }];
+let level = 0, quality = 1;
 const sharpness = () => Math.max(.9, Math.min(LIGHT ? 1.75 : 2, devicePixelRatio || 1, Math.sqrt(3e6 / Math.max(1, w * h))) * quality);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
 
+await turn();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .5, 80);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55;
 scene.add(new THREE.HemisphereLight('#ffffff', '#cfd8e8', .75));
@@ -59,6 +65,7 @@ const sun = new THREE.DirectionalLight('#fffaf2', 2.3); sun.position.set(-3.2, 1
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 26 }); sun.shadow.radius = 5.5; sun.shadow.blurSamples = 10; sun.shadow.bias = -.0004; scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: '#5b6f94', opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
+await turn();
 const ring = new THREE.Group(); scene.add(ring);
 const geometry = chairGeometry();
 const chairs = Array.from({ length: COUNT }, (_, i) => {
@@ -67,7 +74,7 @@ const chairs = Array.from({ length: COUNT }, (_, i) => {
   return { mesh: m, angle: i / COUNT * Math.PI * 2, taken: 1, here: false };
 });
 
-let mode = null, box = null, seats = [], counter = null, spin = 0, last = 0, start = 0, touched = false, w = 0, h = 0;
+let pace = 0, mode = null, box = null, seats = [], counter = null, spin = 0, last = 0, start = 0, touched = false, w = 0, h = 0;
 const q = () => window.heroQ ?? (parseFloat(getComputedStyle(root).getPropertyValue('--q')) || 0); // a plain number: reading styles every frame is slow
 
 // K ends with a headline above the ring. Size and lower the ring so no chair can reach the words, at any angle of
@@ -105,7 +112,7 @@ function count() { if (counter && window.heroCount) window.heroCount(chairs.map(
 
 // Words that sit over the ring get a white twin. Its mask is the silhouette of the blue chairs, so letters
 // switch color exactly where a chair is behind them. Only pages that define .twin styles (v3) use it.
-let twin = null, maskCtx = null, maskAt = -1, tick = false;
+let twin = null, maskCtx = null, maskAt = -1;
 const flat = chairs.map(() => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }));
 function makeTwin(stage) {
   twin = document.createElement('div'); twin.className = 'twin'; twin.setAttribute('aria-hidden', 'true');
@@ -118,7 +125,7 @@ function drawMask() {
   const own = chairs.map(x => x.mesh.material); chairs.forEach((x, i) => { flat[i].color.setScalar(smooth((x.taken - .3) / .4)); x.mesh.material = flat[i]; });
   floor.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0x000000, 1); renderer.setViewport(0, 0, W / ratio, H / ratio);
   renderer.render(scene, camera); maskCtx.drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H);
-  chairs.forEach((x, i) => { x.mesh.material = own[i]; }); floor.visible = true; renderer.shadowMap.autoUpdate = true; renderer.setClearColor(0x000000, 0); renderer.setViewport(0, 0, w, h);
+  chairs.forEach((x, i) => { x.mesh.material = own[i]; }); floor.visible = true; renderer.setClearColor(0x000000, 0); renderer.setViewport(0, 0, w, h);
 }
 
 // Shaders compile in the background so the headline never stalls; the ring fades in when it is ready
@@ -127,16 +134,21 @@ const maskScene = new THREE.Scene(); maskScene.add(new THREE.Mesh(geometry, flat
 const ready = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(maskScene, camera)]).catch(() => {});
 
 const tmp = new THREE.Vector3();
-let slow = 0, seen = 0;
-function keepUp(ms) { // every 45 frames: if a third of them were late, draw fewer pixels
-  if (ms > 100) return; seen++; if (ms > 24) slow++; if (seen < 45) return;
-  if (slow > 15 && quality > .6) { quality *= .8; renderer.setPixelRatio(sharpness()); } seen = slow = 0;
+let gaps = [], good = 0, bad = 0, raises = 2, drawn = 0;
+function setLevel(n) { level = n; good = bad = 0; if (quality !== LEVELS[n].quality) { quality = LEVELS[n].quality; renderer.setPixelRatio(sharpness()); } root.dataset.chairs = n; }
+function keepUp(ms) { // looks at 40 frames at a time
+  if (ms > 600) return; gaps.push(ms); if (gaps.length < 40) return;
+  const late = gaps.filter(g => g > 24).length, sorted = gaps.sort((a, b) => a - b), middle = sorted[20], capped = middle > 28 && middle < 36 && sorted[34] < middle * 1.3; gaps = [];
+  if (capped) { if (!level) setLevel(1); return; } // a steady 30 is a power-saving limit, not a struggle
+  if (late > 12) { good = 0; if (level < LEVELS.length - 1) setLevel(level + 1); else if (middle > 34 && ++bad > 3) try { localStorage.setItem('chairs-light', Date.now()); } catch (e) {} } // still struggling: pictures next time (index.html)
+  else if (late < 3 && level && raises && ++good > 9) { raises--; setLevel(level - 1); } // the rush is over: go back up, twice at most
 }
 function frame(now, still) {
   if (!mode) return;
-  if (box.getBoundingClientRect().bottom < -40) { last = now; setTimeout(() => requestAnimationFrame(frame), 200); return; } // off screen: rest
-  if (!still && !document.hidden) keepUp(now - last);
-  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const t = (now - start) / 1000;
+  if (!still && (document.hidden || box.getBoundingClientRect().bottom < 8)) { last = 0; setTimeout(() => requestAnimationFrame(frame), 150); return; } // out of sight: rest
+  const L = LEVELS[level]; if (!still && last && now - pace > 0) keepUp(now - pace); pace = now;
+  if (!still && last && ++drawn % L.every) { requestAnimationFrame(frame); return; }
+  const dt = last ? Math.min(.05, (now - last) / 1000 || 0) : 0; last = now; const t = (now - start) / 1000;
   const small = box.clientWidth < 700, RADIUS = mode === 'm' && !small ? 2.95 : 2.5, SCALE = mode === 'm' && !small ? 1.4 : 2.1, OUTER = RADIUS + .38 * SCALE;
   const cw = box.clientWidth, ch = box.clientHeight;
   if (cw !== w || ch !== h) { w = cw; h = ch; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); camera.aspect = w / h; }
@@ -160,9 +172,8 @@ function frame(now, still) {
     const size = (mode === 'l' ? .47 : .43) * SCALE / (2 * Math.tan(FOV / 2 * Math.PI / 180) * d) * h;
     b.style.transform = `translate(${((tmp.x + 1) / 2 * w - size / 2).toFixed(1)}px, ${((1 - tmp.y) / 2 * h - size / 2).toFixed(1)}px)`; b.style.width = b.style.height = size.toFixed(1) + 'px'; b.style.zIndex = Math.round(1000 - d * 10);
   });
-  if (twin) { twin.classList.toggle('live', calm || t > 2.9); if (q() < .22 && (still || calm || t > 2.7)) { const at = q(); if (at !== maskAt || (tick = !tick)) drawMask(); maskAt = at; } } // every other frame is enough while nobody scrolls
-  renderer.render(scene, camera); if (still) return;
-  if (!document.hidden) requestAnimationFrame(frame); else setTimeout(() => frame(performance.now()), 100);
+  if (twin) { twin.classList.toggle('live', calm || t > 2.9); if (q() < .22 && (still || calm || t > 2.7)) { const at = q(); if (still || drawn % (at === maskAt ? 2 * L.letters : L.letters) === 0) drawMask(); maskAt = at; } } // every other frame is enough while nobody scrolls
+  renderer.shadowMap.autoUpdate = still || drawn % L.shadows === 0; renderer.render(scene, camera); if (!still) requestAnimationFrame(frame);
 }
 
 function attach(id) {
@@ -174,7 +185,7 @@ function attach(id) {
   if (!was) Promise.all([ready, window.introDone]).then(() => { last = performance.now(); start = last - (window.introDone ? 500 : 0); requestAnimationFrame(now => { frame(now); canvas.style.opacity = 1; }); });
 }
 // The opening calls this while its logo stands still: one hidden frame, so the first visible one is already cheap
-window.ringWarm = () => ready.then(() => { last = start = performance.now(); frame(last, true); });
+window.ringWarm = () => ready.then(turn).then(() => { last = start = performance.now(); frame(last, true); });
 window.ringAttach = attach; document.querySelectorAll('#k.flat').forEach(el => el.classList.remove('flat'));
 addEventListener('scroll', () => { if (mode === 'k' && scrollY < 40) touched = false; }, { passive: true });
 attach((document.querySelector('.hero.on') || {}).id);
