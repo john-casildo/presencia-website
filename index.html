@@ -142,6 +142,8 @@
   .f-play { position: absolute; left: 50%; top: 54%; width: clamp(68px, 9.5vw, 108px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #fff, #e6eaf0); box-shadow: -5px -5px 12px #fff, 7px 8px 18px rgba(150,162,184,.75); transition: transform .15s ease-in-out, box-shadow .15s ease-in-out, opacity .15s; } .f-play svg { width: 38%; fill: var(--blue); translate: 7% 0; }
   .f-door:active .f-play { transform: scale(.95); box-shadow: var(--in-sm); } .f-door:focus-visible { outline-offset: -6px; } @media (hover: hover) { .f-door:hover .f-play { transform: scale(1.05); } .f-door:hover:active .f-play { transform: scale(.95); } }
   .film.open .f-arch i:first-child { transform: rotateY(-97deg); } .film.open .f-arch i:nth-child(2) { transform: rotateY(97deg); } .film.open .f-play { opacity: 0; } .film.play .f-door { transform: scale(1.7); opacity: 0; visibility: hidden; }
+  .f-play::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--blue); opacity: 0; } .film.wait .f-play::after { opacity: 1; animation: f-turn .9s linear infinite; } @keyframes f-turn { to { transform: rotate(1turn); } }
+  @media (max-width: 640px) and (orientation: portrait) { .film { aspect-ratio: 9 / 16; width: min(100%, 340px, 46svh); } .f-arch { height: auto; width: 68%; aspect-ratio: .5; } .f-play { width: 84px; } } /* phones get the vertical film */
 
   /* 2. Spreadsheet turns into the app */
   .gripes { margin-top: 30px; display: grid; gap: 16px; color: var(--mid); max-width: 27em; } .gripes li { position: relative; padding-left: 34px; } .gripes li::before { content: ""; position: absolute; left: 0; top: .72em; width: 18px; height: 2px; border-radius: 2px; background: #b9594080; }
@@ -454,16 +456,21 @@
       addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); read();
     } })();
 
-  // The film: nothing is downloaded until someone presses play. The doors open onto it, and close again when it ends
+  // The film: it starts loading once someone stops near it, never while the page opens. The doors open onto it, and close again when it ends
   (function () { var film = $('.film'), v = film.querySelector('video'), door = film.querySelector('.f-door'), timer, since = 0;
     function bar() { v.controls = true; } // the player's dark bar stays out of the picture until someone reaches for it
     ['pointerdown', 'pointermove', 'keydown'].forEach(function (e) { v.addEventListener(e, function () { if (performance.now() - since > 1200) bar(); }); }); v.addEventListener('pause', function () { if (!v.ended) bar(); });
-    door.addEventListener('click', function () { clearTimeout(timer);
-      if (!v.src) v.src = '/video/presencia-' + (film.clientWidth * Math.min(devicePixelRatio, 2) > 1400 && !(navigator.connection || {}).saveData ? 1080 : 720) + '.mp4';
-      film.classList.add('open'); since = performance.now(); var p = v.play(); if (p) p.catch(bar);
-      timer = setTimeout(function () { film.classList.add('play'); v.focus({ preventScroll: true }); }, 330); });
+    function load() { if (v.src) return; var wide = film.clientWidth * Math.min(devicePixelRatio, 2) > 1400 && !(navigator.connection || {}).saveData;
+      v.preload = 'auto'; v.src = '/video/presencia-' + (matchMedia('(max-width: 640px) and (orientation: portrait)').matches ? 'vertical' : wide ? 1080 : 720) + '.mp4'; }
+    var asked = false; function open() { if (!asked) return; asked = false; clearTimeout(timer); since = performance.now(); film.classList.remove('wait'); film.classList.add('open');
+      timer = setTimeout(function () { film.classList.add('play'); v.focus({ preventScroll: true }); }, 330); }
+    door.addEventListener('click', function () { if (asked) return; clearTimeout(timer); asked = true; load(); film.classList.add('wait');
+      timer = setTimeout(function () { bar(); open(); }, 12000); // never leave anyone in front of a closed door
+      var p = v.play(); if (p) p.catch(function () { bar(); open(); }); });
+    v.addEventListener('playing', open); // the doors open once the film is really moving
     v.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
       timer = setTimeout(function () { v.controls = false; film.classList.remove('play'); timer = setTimeout(function () { film.classList.remove('open'); }, 350); }, 700); });
+    if (!(navigator.connection || {}).saveData) settled.then(function () { seen(film, function () { quiet(load); }, '70% 0px 70% 0px', true); });
     seen(film, function (on) { if (!on && !v.paused && !document.fullscreenElement && !v.webkitDisplayingFullscreen && document.pictureInPictureElement !== v) v.pause(); }); })();
 
   seen(k, function (v) { k.classList.toggle('rest', !v); }); // nothing in the first scene keeps running once it is off screen
