@@ -57,7 +57,7 @@
   p { text-wrap: pretty; } .lead { margin-top: 20px; color: var(--mid); max-width: 31em; }
   .center { text-align: center; } .center .lead { margin-inline: auto; } .center .ctas { justify-content: center; }
   .tick { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  section { position: relative; } .sec { padding: clamp(96px, 13vw, 176px) 0; }
+  section { position: relative; } #como-funciona { scroll-margin-top: 76px; } .sec { padding: clamp(96px, 13vw, 176px) 0; }
 
   .ctas { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 30px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 8px 24px 8px 20px; border-radius: 16px; background: var(--bg); box-shadow: var(--up-sm); font-weight: 700; font-size: 18px; line-height: 1.15; text-decoration: none; text-align: left; transition: transform .15s ease-in-out, box-shadow .15s ease-in-out; }
@@ -73,7 +73,7 @@
   .pill { background: var(--bg); box-shadow: 0 6px 22px rgba(30,39,51,.13); }
   .logo { padding: 13px 18px 11px; border-radius: 16px; } .logo img { width: 132px; height: auto; }
   .links { position: relative; display: flex; padding: 5px; border-radius: 999px; } .links a { position: relative; z-index: 1; padding: 11px 17px; border-radius: 999px; font-size: 16px; line-height: 1.4; color: var(--mid); text-decoration: none; transition: color .25s; } .links a:hover, .links a[aria-current] { color: var(--ink); }
-  .slip { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: linear-gradient(145deg, #fff, #f1f3f7); box-shadow: 2px 3px 8px rgba(150,162,184,.5), -2px -2px 6px #fff, inset 0 0 0 1px rgba(255,255,255,.8); opacity: 0; transition: opacity .25s; } .slip.on { opacity: 1; } .slip.glide { transition: opacity .25s, transform .45s cubic-bezier(.3, 1.2, .45, 1), width .45s cubic-bezier(.3, 1.2, .45, 1); } /* one raised pill, shared by the whole menu */
+  .slip { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: linear-gradient(145deg, #fff, #f1f3f7); box-shadow: 2px 3px 8px rgba(150,162,184,.5), -2px -2px 6px #fff, inset 0 0 0 1px rgba(255,255,255,.8); opacity: 0; transition: opacity .25s; } .slip.on { opacity: 1; } .slip.glide { transition: opacity .25s, transform .45s var(--ease), width .45s var(--ease); } /* one raised pill, shared by the whole menu */
   header .btn { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; box-shadow: 0 6px 22px rgba(30,39,51,.13); } .menu { display: none !important; }
   .drop { position: absolute; top: 78px; right: 20px; width: min(300px, 100% - 40px); padding: 12px; border-radius: 24px; display: grid; } .drop[hidden] { display: none; } .drop a { padding: 13px 16px; border-radius: 14px; text-decoration: none; } .drop a:active { box-shadow: var(--in-sm); }
 
@@ -350,10 +350,10 @@
 <a class="skip" href="#contenido">Ir al contenido</a>
 <header><div class="wrap">
   <a class="logo pill" href="#k"><img src="/logo-wordmark.svg" alt="Presencia, inicio" width="132" height="27"></a>
-  <nav class="links pill" aria-label="Principal"><a href="#caracteristicas">Características</a><a href="#como-funciona">Cómo funciona</a><a href="#roles">Roles</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a></nav>
+  <nav class="links pill" aria-label="Principal"><a href="#como-funciona">Cómo funciona</a><a href="#caracteristicas">Características</a><a href="#roles">Roles</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a></nav>
   <a class="btn go" href="#entrar">Cómo entrar</a>
   <button class="btn menu" type="button" aria-expanded="false" aria-controls="drop">Menú</button>
-  <nav class="drop pill" id="drop" aria-label="Secciones" hidden><a href="#caracteristicas">Características</a><a href="#como-funciona">Cómo funciona</a><a href="#roles">Roles</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a><a href="#entrar"><strong>Cómo entrar</strong></a></nav>
+  <nav class="drop pill" id="drop" aria-label="Secciones" hidden><a href="#como-funciona">Cómo funciona</a><a href="#caracteristicas">Características</a><a href="#roles">Roles</a><a href="#privacidad">Privacidad</a><a href="#entrar"><strong>Cómo entrar</strong></a><a href="#preguntas">Preguntas</a></nav>
 </div></header>
 <main id="contenido">
 <section class="hero on" id="k"><div class="stage"><div class="ringbox"><button class="sit" type="button" aria-pressed="false" aria-label="Mujer sonriente, presente"><img src="/photos/persona-1.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre mayor con bigote, presente"><img src="/photos/persona-2.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Mujer mayor sonriente, presente"><img src="/photos/persona-3.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Joven riendo, presente"><img src="/photos/persona-4.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Joven de camiseta azul, presente"><img src="/photos/persona-5.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre con barba, presente"><img src="/photos/persona-6.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Mujer de cabello gris, presente"><img src="/photos/persona-7.webp" alt="" width="260" height="260"></button><button class="sit" type="button" aria-pressed="false" aria-label="Hombre con anteojos, presente"><img src="/photos/persona-8.webp" alt="" width="260" height="260"></button></div>
@@ -436,16 +436,21 @@
       put(k, '--q', q.toFixed(4)); flag(k, 'past', q > .31); flag(k, 'near', q > .1); flag(k, 'seated', q > .4);
       put(end, '--g', clamp(-e / (vh * .95)).toFixed(4)); flag(end, 'ready', -e > vh * .7); var f = clamp((-e / vh - 1.15) / .75); flag(end, 'foots', f > 0); put(end, '--f', (f * f * (3 - 2 * f)).toFixed(4));
     }
-    if (Math.abs(y - lastY) > 6) { flag(head, 'away', y > lastY && y > 120 && drop.hidden); lastY = y; } }
+    if (Math.abs(y - lastY) > 6) { flag(head, 'away', y > lastY && y > 120 && drop.hidden && !window.navigating); lastY = y; } }
   function soon() { if (!waiting) { waiting = true; requestAnimationFrame(onScroll); } }
   setTimeout(function () { if (!window.ringAttach && scrollY < innerHeight) k.classList.add('flat'); }, 8000);
   addEventListener('scroll', soon, { passive: true }); addEventListener('resize', onScroll); onScroll();
 
   function seen(el, f, m, once) { var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && once) o.disconnect(); if (e.isIntersecting || !once) f(e.isIntersecting); }); }, { rootMargin: m || '0px' }); o.observe(el); }
   // One raised pill slides to the section on screen, or to whatever link the pointer is on
-  (function () { var bar = $('.links'), pill = document.createElement('i'), now = null, over = null, timer; pill.className = 'slip'; pill.setAttribute('aria-hidden', 'true'); bar.prepend(pill);
-    function place() { var a = over || now; clearTimeout(timer); if (!a) { timer = setTimeout(function () { pill.classList.remove('on', 'glide'); }, 160); return; } // a short wait, so it slides from one section to the next instead of blinking
+  (function () { var bar = $('.links'), pill = document.createElement('i'), now = null, over = null, going = null, still, timer; pill.className = 'slip'; pill.setAttribute('aria-hidden', 'true'); bar.prepend(pill);
+    function place() { var a = going || over || now; clearTimeout(timer); if (!a) { timer = setTimeout(function () { pill.classList.remove('on', 'glide'); }, 160); return; } // a short wait, so it slides from one section to the next instead of blinking
       var x = a.offsetLeft, w = a.offsetWidth, fresh = !pill.classList.contains('on'); pill.style.transform = 'translateX(' + x + 'px)'; pill.style.width = w + 'px'; pill.classList.add('on'); if (fresh) requestAnimationFrame(function () { requestAnimationFrame(function () { pill.classList.add('glide'); }); }); }
+    // After a click the page passes other sections on its way: the pill waits on the chosen one, and the bar stays in view, until the page stops
+    function arrived() { clearTimeout(still); if (!going) return; going = over = null; window.navigating = false; place(); }
+    function travel() { clearTimeout(still); still = setTimeout(arrived, 180); }
+    bar.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; going = a; window.navigating = true; place(); clearTimeout(still); still = setTimeout(arrived, 500); });
+    addEventListener('scroll', function () { if (going) travel(); }, { passive: true }); ['wheel', 'touchstart'].forEach(function (n) { addEventListener(n, arrived, { passive: true }); });
     $$('.links a').forEach(function (a) { var s = $(a.getAttribute('href')); a.addEventListener('pointerenter', function () { over = a; place(); }); a.addEventListener('focus', function () { if (a.matches(':focus-visible')) { over = a; place(); } }); a.addEventListener('blur', function () { over = null; place(); });
       seen(s, function (v) { if (v) { now = a; a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); if (now === a) now = null; } place(); }, '-45% 0px -50% 0px'); });
     bar.addEventListener('pointerleave', function () { over = null; place(); }); addEventListener('resize', place); if (document.fonts) document.fonts.ready.then(place); })();
